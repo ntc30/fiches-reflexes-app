@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -459,13 +460,11 @@ class FichePage extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(16),
-        child: Image.network(
-          url.toString(),
+        child: CachedNetworkImage(
+          imageUrl: url.toString(),
           fit: BoxFit.contain,
-          loadingBuilder: (c, w, p) => p == null
-              ? w
-              : const SizedBox(height: 120, child: Center(child: CircularProgressIndicator(color: sky))),
-          errorBuilder: (c, e, s) => Text(alt ?? 'Image indisponible', style: const TextStyle(color: Colors.white54)),
+          placeholder: (c, u) => const SizedBox(height: 120, child: Center(child: CircularProgressIndicator(color: sky))),
+          errorWidget: (c, u, e) => Text(alt ?? 'Image indisponible', style: const TextStyle(color: Colors.white54)),
         ),
       ),
     );
