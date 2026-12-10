@@ -5,6 +5,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'fiche_service.dart';
+import 'phone_links.dart';
 
 const navy = Color(0xFF0B1F4B);
 const sky = Color(0xFF4DA3FF);
@@ -532,7 +533,7 @@ class FichePage extends StatelessWidget {
               if (s.hasError || s.data![0] == null) {
                 return const Center(child: Text('Fiche indisponible', style: TextStyle(color: Colors.white)));
               }
-              final content = s.data![0]!;
+              final content = linkifyPhones(s.data![0]!);
               final date = s.data![1];
               return ValueListenableBuilder<bool>(
                 valueListenable: Prefs.contrast,
