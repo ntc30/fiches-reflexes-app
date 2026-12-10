@@ -74,6 +74,20 @@ IconData iconFor(String c) {
   return Icons.folder_special;
 }
 
+int _hash(String s) {
+  var h = 7;
+  for (final u in s.codeUnits) {
+    h = (h * 131 + u) & 0x7FFFFFFF;
+  }
+  return h;
+}
+
+Fiche dailyFiche(List<Fiche> all) {
+  final n = DateTime.now();
+  final d = '${n.year}-${n.month}-${n.day}';
+  return all.reduce((a, b) => _hash('$d|${a.path}') <= _hash('$d|${b.path}') ? a : b);
+}
+
 String _norm(String s) {
   const m = {'é': 'e', 'è': 'e', 'ê': 'e', 'ë': 'e', 'à': 'a', 'â': 'a', 'î': 'i', 'ï': 'i', 'ô': 'o', 'ù': 'u', 'û': 'u', 'ü': 'u', 'ç': 'c'};
   var o = s.toLowerCase();
@@ -260,7 +274,7 @@ class _HomePageState extends State<HomePage> {
               }
               final data = s.data!;
               final all = data.values.expand((e) => e).toList();
-              final daily = all[DateTime.now().difference(DateTime(2024)).inDays % all.length];
+              final daily = dailyFiche(all);
               return RefreshIndicator(
                 onRefresh: refresh,
                 child: ListView(padding: const EdgeInsets.all(16), children: [
