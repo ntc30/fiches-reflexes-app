@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -18,8 +20,15 @@ jobs:
       - run: flutter create --platforms=android --org fr.fiches --project-name fiches_reflexes .
       - run: sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <application#' android/app/src/main/AndroidManifest.xml
       - run: flutter pub get
-      - run: flutter build apk --release
+      - run: flutter build apk --release --build-number=${{ github.run_number }}
+      - run: cp build/app/outputs/flutter-apk/app-release.apk fiches-reflexes.apk
       - uses: actions/upload-artifact@v4
         with:
           name: fiches-reflexes-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: fiches-reflexes.apk
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Build ${{ github.run_number }}
+          files: fiches-reflexes.apk
+          make_latest: true
