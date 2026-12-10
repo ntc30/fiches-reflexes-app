@@ -64,10 +64,13 @@ class App extends StatelessWidget {
 
 IconData iconFor(String c) {
   final s = c.toLowerCase();
-  if (s.contains('secour') || s.contains('sant')) return Icons.medical_services;
-  if (s.contains('route') || s.contains('circ')) return Icons.directions_car;
+  if (s.contains('secour') || s.contains('sant') || s.contains('medic')) return Icons.medical_services;
+  if (s.contains('urgen') || s.contains('num') || s.contains('tel')) return Icons.phone_in_talk;
+  if (s.contains('ducat') || s.contains('cole') || s.contains('forma')) return Icons.school;
+  if (s.contains('route') || s.contains('circ') || s.contains('auto') || s.contains('vehic')) return Icons.directions_car;
   if (s.contains('incend') || s.contains('feu')) return Icons.local_fire_department;
-  if (s.contains('arme') || s.contains('tir')) return Icons.shield;
+  if (s.contains('arme') || s.contains('tir') || s.contains('curit')) return Icons.shield;
+  if (s.contains('exemple')) return Icons.lightbulb;
   return Icons.folder_special;
 }
 

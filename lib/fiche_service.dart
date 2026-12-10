@@ -6,6 +6,26 @@ const owner = 'ntc30';
 const repo = 'fiches-reflexes-app';
 const branch = 'main';
 
+String _fold(String s) {
+  const m = {'é': 'e', 'è': 'e', 'ê': 'e', 'ë': 'e', 'à': 'a', 'â': 'a', 'î': 'i', 'ï': 'i', 'ô': 'o', 'ù': 'u', 'û': 'u', 'ü': 'u', 'ç': 'c'};
+  var o = s.toLowerCase();
+  m.forEach((k, v) => o = o.replaceAll(k, v));
+  return o;
+}
+
+int naturalCompare(String a, String b) {
+  final re = RegExp(r'\d+|\D+');
+  final x = re.allMatches(_fold(a)).map((m) => m[0]!).toList();
+  final y = re.allMatches(_fold(b)).map((m) => m[0]!).toList();
+  for (var i = 0; i < x.length && i < y.length; i++) {
+    final nx = int.tryParse(x[i]);
+    final ny = int.tryParse(y[i]);
+    final c = (nx != null && ny != null) ? nx.compareTo(ny) : x[i].compareTo(y[i]);
+    if (c != 0) return c;
+  }
+  return x.length.compareTo(y.length);
+}
+
 class Fiche {
   final String category, path;
   Fiche(this.category, this.path);
@@ -35,9 +55,9 @@ class FicheService {
       }
     }
     for (final l in map.values) {
-      l.sort((a, b) => a.title.compareTo(b.title));
+      l.sort((a, b) => naturalCompare(a.title, b.title));
     }
-    return Map.fromEntries(map.entries.toList()..sort((a, b) => a.key.compareTo(b.key)));
+    return Map.fromEntries(map.entries.toList()..sort((a, b) => naturalCompare(a.key, b.key)));
   }
 
   static Future<String> loadContent(Fiche f) async {
