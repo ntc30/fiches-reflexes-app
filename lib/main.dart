@@ -498,15 +498,17 @@ class FichePage extends StatelessWidget {
         ),
         body: AppBackground(
           watermark: iconFor(fiche.category),
-          child: FutureBuilder<String>(
-            future: FicheService.loadContent(fiche),
+          child: FutureBuilder<List<String?>>(
+            future: Future.wait<String?>([FicheService.loadContent(fiche), FicheService.loadDate(fiche)]),
             builder: (c, s) {
               if (s.connectionState != ConnectionState.done) {
                 return const Center(child: CircularProgressIndicator(color: sky));
               }
-              if (s.hasError) {
+              if (s.hasError || s.data![0] == null) {
                 return const Center(child: Text('Fiche indisponible', style: TextStyle(color: Colors.white)));
               }
+              final content = s.data![0]!;
+              final date = s.data![1];
               return ValueListenableBuilder<bool>(
                 valueListenable: Prefs.contrast,
                 builder: (_, hc, __) => ValueListenableBuilder<double>(
@@ -518,35 +520,44 @@ class FichePage extends StatelessWidget {
                       borderRadius: BorderRadius.circular(24),
                       border: Border.all(color: hc ? Colors.white : sky.withOpacity(0.6)),
                     ),
-                    child: MediaQuery(
-                      data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(scale)),
-                      child: Markdown(
-                        data: s.data!,
-                        padding: const EdgeInsets.all(20),
-                        styleSheet: _style,
-                        imageBuilder: _image,
-                        onTapLink: (_, href, __) async {
-                          final uri = Uri.tryParse(href ?? '');
-                          if (uri == null) return;
+                    child: Column(children: [
+                      Expanded(
+                        child: MediaQuery(
+                          data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(scale)),
+                          child: Markdown(
+                            data: content,
+                            padding: const EdgeInsets.all(20),
+                            styleSheet: _style,
+                            imageBuilder: _image,
+                            onTapLink: (_, href, __) async {
+                              final uri = Uri.tryParse(href ?? '');
+                              if (uri == null) return;
 
-                          if (uri.scheme != 'tel' ||
-                              uri.hasQuery ||
-                              uri.hasFragment ||
-                              !RegExp(r'^\+?[0-9]{2,15}$').hasMatch(uri.path)) {
-                            return;
-                          }
+                              if (uri.scheme != 'tel' ||
+                                  uri.hasQuery ||
+                                  uri.hasFragment ||
+                                  !RegExp(r'^\+?[0-9]{2,15}$').hasMatch(uri.path)) {
+                                return;
+                              }
 
-                          try {
-                            if (await launchUrl(uri, mode: LaunchMode.externalApplication, webOnlyWindowName: '_self')) return;
-                          } catch (_) {}
+                              try {
+                                if (await launchUrl(uri, mode: LaunchMode.externalApplication, webOnlyWindowName: '_self')) return;
+                              } catch (_) {}
 
-                          if (!c.mounted) return;
-                          ScaffoldMessenger.of(c).showSnackBar(
-                            SnackBar(content: Text('Impossible d’ouvrir Téléphone. Numéro : ${uri.path}')),
-                          );
-                        },
+                              if (!c.mounted) return;
+                              ScaffoldMessenger.of(c).showSnackBar(
+                                SnackBar(content: Text('Impossible d’ouvrir Téléphone. Numéro : ${uri.path}')),
+                              );
+                            },
+                          ),
+                        ),
                       ),
-                    ),
+                      if (date != null)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                          child: Text('Mise à jour : $date', style: const TextStyle(color: Colors.white60, fontSize: 12)),
+                        ),
+                    ]),
                   ),
                 ),
               );

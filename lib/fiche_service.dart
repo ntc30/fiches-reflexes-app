@@ -65,4 +65,23 @@ class FicheService {
     }));
     return out;
   }
+
+  static Future<String?> loadDate(Fiche f) async {
+    final prefs = await SharedPreferences.getInstance();
+    final key = 'date_${f.path}';
+    try {
+      final url = 'https://api.github.com/repos/$owner/$repo/commits?sha=$branch&per_page=1&path=${Uri.encodeQueryComponent(f.path)}';
+      final r = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 10));
+      if (r.statusCode != 200) throw Exception('HTTP ${r.statusCode}');
+      final list = jsonDecode(r.body) as List;
+      if (list.isEmpty) throw Exception('vide');
+      final d = list.first['commit']['committer']['date'] as String;
+      final dt = DateTime.parse(d).toLocal();
+      final s = '${dt.day.toString().padLeft(2, '0')}/${dt.month.toString().padLeft(2, '0')}/${dt.year}';
+      await prefs.setString(key, s);
+      return s;
+    } catch (_) {
+      return prefs.getString(key);
+    }
+  }
 }
