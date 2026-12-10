@@ -245,6 +245,55 @@ class CategoryPage extends StatelessWidget {
 class FichePage extends StatelessWidget {
   final Fiche fiche;
   const FichePage(this.fiche, {super.key});
+
+  MarkdownStyleSheet get _style => MarkdownStyleSheet(
+        h1: const TextStyle(color: sky, fontSize: 28, fontWeight: FontWeight.w800),
+        h2: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold),
+        h3: const TextStyle(color: sky, fontSize: 18, fontWeight: FontWeight.bold),
+        p: const TextStyle(color: Colors.white, fontSize: 16, height: 1.5),
+        listBullet: const TextStyle(color: sky, fontSize: 16, fontWeight: FontWeight.bold),
+        strong: const TextStyle(color: sky, fontWeight: FontWeight.bold),
+        em: const TextStyle(color: Colors.white70, fontStyle: FontStyle.italic),
+        a: const TextStyle(color: sky, decoration: TextDecoration.underline),
+        blockquote: const TextStyle(color: Colors.white),
+        blockquotePadding: const EdgeInsets.all(12),
+        blockquoteDecoration: BoxDecoration(
+          color: sky.withOpacity(0.15),
+          borderRadius: BorderRadius.circular(12),
+          border: const Border(left: BorderSide(color: sky, width: 4)),
+        ),
+        code: const TextStyle(color: sky, backgroundColor: Colors.black26),
+        codeblockDecoration: BoxDecoration(
+          color: Colors.black26,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        horizontalRuleDecoration: BoxDecoration(
+          border: Border(top: BorderSide(color: sky.withOpacity(0.5))),
+        ),
+        tableHead: const TextStyle(color: sky, fontWeight: FontWeight.bold),
+        tableBody: const TextStyle(color: Colors.white),
+        tableBorder: TableBorder.all(color: sky.withOpacity(0.4), borderRadius: BorderRadius.circular(8)),
+        tableCellsPadding: const EdgeInsets.all(8),
+      );
+
+  Widget _image(Uri uri, String? title, String? alt) {
+    final url = uri.hasScheme ? uri : Uri.parse(fiche.rawUrl).resolveUri(uri);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: Image.network(
+          url.toString(),
+          fit: BoxFit.contain,
+          loadingBuilder: (c, w, p) => p == null
+              ? w
+              : const SizedBox(height: 120, child: Center(child: CircularProgressIndicator(color: sky))),
+          errorBuilder: (c, e, s) => Text(alt ?? 'Image indisponible', style: const TextStyle(color: Colors.white54)),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: Text(fiche.title)),
@@ -261,9 +310,17 @@ class FichePage extends StatelessWidget {
               }
               return Container(
                 margin: const EdgeInsets.all(16),
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24)),
-                child: Markdown(data: s.data!),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.10),
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: sky.withOpacity(0.6)),
+                ),
+                child: Markdown(
+                  data: s.data!,
+                  padding: const EdgeInsets.all(20),
+                  styleSheet: _style,
+                  imageBuilder: _image,
+                ),
               );
             },
           ),
