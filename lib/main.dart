@@ -5,12 +5,14 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:video_player/video_player.dart';
+import 'branding.dart';
 import 'fiche_service.dart';
 import 'phone_links.dart';
 
 const navy = Color(0xFF0B1F4B);
 const sky = Color(0xFF4DA3FF);
 const appTitle = 'Clic30';
+const logoBackground = 'assets/images/logo_MPF.jpg';
 
 class Prefs {
   static final favorites = ValueNotifier<Set<String>>({});
@@ -311,6 +313,19 @@ class AppBackground extends StatelessWidget {
           ),
         ),
         child: Stack(children: [
+          Positioned.fill(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Opacity(
+                opacity: 0.16,
+                child: Image.asset(
+                  logoBackground,
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                ),
+              ),
+            ),
+          ),
           Positioned(top: -80, right: -60, child: _circle(240, sky.withOpacity(0.12))),
           Positioned(bottom: -100, left: -80, child: _circle(300, Colors.white.withOpacity(0.06))),
           Positioned(top: 260, left: -50, child: _circle(120, sky.withOpacity(0.08))),
@@ -401,7 +416,11 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
-          title: const Text(appTitle),
+          centerTitle: true,
+          toolbarHeight: 88,
+          leadingWidth: 48,
+          leading: const SizedBox.shrink(),
+          title: const ClicTitle(),
           actions: [IconButton(tooltip: 'Rechercher', icon: const Icon(Icons.search), onPressed: _search)],
         ),
         body: AppBackground(
