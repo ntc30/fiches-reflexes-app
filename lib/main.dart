@@ -31,9 +31,88 @@ IconData iconFor(String c) {
   return Icons.folder_special;
 }
 
-BoxDecoration get bg => const BoxDecoration(
-      gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [navy, Color(0xFF1B4F9C)]),
-    );
+class AppBackground extends StatelessWidget {
+  final Widget child;
+  final IconData? watermark;
+  const AppBackground({super.key, required this.child, this.watermark});
+
+  Widget _circle(double size, Color color) => Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(shape: BoxShape.circle, color: color),
+      );
+
+  @override
+  Widget build(BuildContext context) => Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF071336), navy, Color(0xFF1B4F9C)],
+          ),
+        ),
+        child: Stack(children: [
+          Positioned(top: -80, right: -60, child: _circle(240, sky.withOpacity(0.12))),
+          Positioned(bottom: -100, left: -80, child: _circle(300, Colors.white.withOpacity(0.06))),
+          Positioned(top: 260, left: -50, child: _circle(120, sky.withOpacity(0.08))),
+          if (watermark != null)
+            Positioned(
+              bottom: 30,
+              right: -30,
+              child: Icon(watermark, size: 240, color: Colors.white.withOpacity(0.05)),
+            ),
+          SafeArea(child: child),
+        ]),
+      );
+}
+
+class FlashTile extends StatefulWidget {
+  final Widget Function(Color fg, Color accent) builder;
+  final VoidCallback onTap;
+  final double radius;
+  const FlashTile({super.key, required this.builder, required this.onTap, this.radius = 24});
+  @override
+  State<FlashTile> createState() => _FlashTileState();
+}
+
+class _FlashTileState extends State<FlashTile> {
+  bool flash = false;
+
+  Future<void> _tap() async {
+    setState(() => flash = true);
+    await Future.delayed(const Duration(milliseconds: 220));
+    if (!mounted) return;
+    widget.onTap();
+    await Future.delayed(const Duration(milliseconds: 150));
+    if (mounted) setState(() => flash = false);
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedContainer(
+        duration: const Duration(milliseconds: 120),
+        decoration: BoxDecoration(
+          color: flash ? Colors.white : Colors.white.withOpacity(0.12),
+          borderRadius: BorderRadius.circular(widget.radius),
+          border: Border.all(color: flash ? Colors.white : sky, width: 1.5),
+          boxShadow: [
+            BoxShadow(
+              color: flash ? Colors.white.withOpacity(0.6) : Colors.black26,
+              blurRadius: flash ? 20 : 8,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(widget.radius),
+            splashColor: Colors.white24,
+            onTap: flash ? null : _tap,
+            child: widget.builder(flash ? navy : Colors.white, flash ? navy : sky),
+          ),
+        ),
+      );
+}
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -52,8 +131,8 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('Fiches Réflexes')),
-        body: Container(
-          decoration: bg,
+        body: AppBackground(
+          watermark: Icons.bolt,
           child: FutureBuilder<Map<String, List<Fiche>>>(
             future: future,
             builder: (c, s) {
@@ -69,16 +148,20 @@ class _HomePageState extends State<HomePage> {
               return RefreshIndicator(
                 onRefresh: refresh,
                 child: ListView(padding: const EdgeInsets.all(16), children: [
-                  Card(
-                    color: sky,
-                    child: ListTile(
-                      leading: const Icon(Icons.bolt, color: navy, size: 32),
-                      title: const Text('Fiche du jour', style: TextStyle(color: navy, fontWeight: FontWeight.bold)),
-                      subtitle: Text('${daily.category} · ${daily.title}', style: const TextStyle(color: navy)),
-                      onTap: () => Navigator.push(c, MaterialPageRoute(builder: (_) => FichePage(daily))),
+                  FlashTile(
+                    radius: 20,
+                    onTap: () => Navigator.push(c, MaterialPageRoute(builder: (_) => FichePage(daily))),
+                    builder: (fg, accent) => ListTile(
+                      leading: Icon(Icons.bolt, color: accent, size: 32),
+                      title: Text('Fiche du jour', style: TextStyle(color: fg, fontWeight: FontWeight.bold)),
+                      subtitle: Text('${daily.category} · ${daily.title}', style: TextStyle(color: fg)),
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 16),
+                  const Padding(
+                    padding: EdgeInsets.only(left: 4, bottom: 10),
+                    child: Text('Dossiers', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
+                  ),
                   GridView.count(
                     crossAxisCount: 2,
                     shrinkWrap: true,
@@ -86,22 +169,14 @@ class _HomePageState extends State<HomePage> {
                     mainAxisSpacing: 12,
                     crossAxisSpacing: 12,
                     children: data.entries
-                        .map((e) => InkWell(
-                              borderRadius: BorderRadius.circular(24),
+                        .map((e) => FlashTile(
                               onTap: () => Navigator.push(c, MaterialPageRoute(builder: (_) => CategoryPage(e.key, e.value))),
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withOpacity(0.12),
-                                  borderRadius: BorderRadius.circular(24),
-                                  border: Border.all(color: sky, width: 1.5),
-                                ),
-                                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                                  Icon(iconFor(e.key), size: 48, color: sky),
-                                  const SizedBox(height: 8),
-                                  Text(e.key, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
-                                  Text('${e.value.length} fiche(s)', style: const TextStyle(color: Colors.white70)),
-                                ]),
-                              ),
+                              builder: (fg, accent) => Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                                Icon(iconFor(e.key), size: 48, color: accent),
+                                const SizedBox(height: 8),
+                                Text(e.key, textAlign: TextAlign.center, style: TextStyle(color: fg, fontSize: 18, fontWeight: FontWeight.bold)),
+                                Text('${e.value.length} fiche(s)', style: TextStyle(color: fg.withOpacity(0.7))),
+                              ]),
                             ))
                         .toList(),
                   ),
@@ -120,22 +195,48 @@ class CategoryPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: Text(name)),
-        body: Container(
-          decoration: bg,
+        body: AppBackground(
+          watermark: iconFor(name),
           child: ListView(
             padding: const EdgeInsets.all(16),
-            children: fiches
-                .map((f) => Card(
-                      color: Colors.white.withOpacity(0.92),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                      child: ListTile(
-                        leading: Icon(iconFor(name), color: navy),
-                        title: Text(f.title, style: const TextStyle(color: navy, fontWeight: FontWeight.w600)),
-                        trailing: const Icon(Icons.chevron_right, color: sky),
-                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => FichePage(f))),
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.10),
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: sky.withOpacity(0.6)),
+                ),
+                child: Row(children: [
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: const BoxDecoration(color: sky, shape: BoxShape.circle),
+                    child: Icon(iconFor(name), color: navy, size: 30),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(name, style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w800)),
+                      Text('${fiches.length} fiche(s)', style: const TextStyle(color: Colors.white70)),
+                    ]),
+                  ),
+                ]),
+              ),
+              const SizedBox(height: 18),
+              ...fiches.map((f) => Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: FlashTile(
+                      radius: 20,
+                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => FichePage(f))),
+                      builder: (fg, accent) => ListTile(
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
+                        leading: Icon(iconFor(name), color: accent),
+                        title: Text(f.title, style: TextStyle(color: fg, fontWeight: FontWeight.w600)),
+                        trailing: Icon(Icons.chevron_right, color: accent),
                       ),
-                    ))
-                .toList(),
+                    ),
+                  )),
+            ],
           ),
         ),
       );
@@ -147,8 +248,8 @@ class FichePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: Text(fiche.title)),
-        body: Container(
-          decoration: bg,
+        body: AppBackground(
+          watermark: iconFor(fiche.category),
           child: FutureBuilder<String>(
             future: FicheService.loadContent(fiche),
             builder: (c, s) {
