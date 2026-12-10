@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'fiche_service.dart';
 
@@ -180,6 +181,18 @@ class _HomePageState extends State<HomePage> {
                               ]),
                             ))
                         .toList(),
+                  ),
+                  FutureBuilder<PackageInfo>(
+                    future: PackageInfo.fromPlatform(),
+                    builder: (_, v) => Padding(
+                      padding: const EdgeInsets.only(top: 16),
+                      child: Center(
+                        child: Text(
+                          v.hasData ? 'Version ${v.data!.version}${v.data!.buildNumber.isEmpty ? '' : ' (build ${v.data!.buildNumber})'}' : '',
+                          style: const TextStyle(color: Colors.white38, fontSize: 12),
+                        ),
+                      ),
+                    ),
                   ),
                 ]),
               );
