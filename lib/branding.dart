@@ -51,7 +51,7 @@ class ClicTitle extends StatelessWidget {
           ]),
           const SizedBox(height: 4),
           const Text(
-            'PRÉVENTION JEUNESSE • GENDARMERIE',
+            'PRÉVENTION JEUNESSE • GENDARMERIE NATIONALE • MPF30',
             style: TextStyle(
               color: Colors.white,
               fontSize: 12,
