@@ -1,13 +1,35 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'fiche_service.dart';
 
 const navy = Color(0xFF0B1F4B);
 const sky = Color(0xFF4DA3FF);
 
-void main() => runApp(const App());
+class Prefs {
+  static final favorites = ValueNotifier<Set<String>>({});
+
+  static Future<void> load() async {
+    final p = await SharedPreferences.getInstance();
+    favorites.value = (p.getStringList('favs') ?? []).toSet();
+  }
+
+  static Future<void> toggleFav(String path) async {
+    final s = {...favorites.value};
+    if (!s.add(path)) s.remove(path);
+    favorites.value = s;
+    final p = await SharedPreferences.getInstance();
+    await p.setStringList('favs', s.toList());
+  }
+}
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Prefs.load();
+  runApp(const App());
+}
 
 class App extends StatelessWidget {
   const App({super.key});
@@ -233,6 +255,32 @@ class _HomePageState extends State<HomePage> {
                     ),
                   ),
                   const SizedBox(height: 16),
+                  ValueListenableBuilder<Set<String>>(
+                    valueListenable: Prefs.favorites,
+                    builder: (_, favs, __) {
+                      final fl = all.where((f) => favs.contains(f.path)).toList();
+                      if (fl.isEmpty) return const SizedBox.shrink();
+                      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        const Padding(
+                          padding: EdgeInsets.only(left: 4, bottom: 10),
+                          child: Text('Favoris', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
+                        ),
+                        ...fl.map((f) => Padding(
+                              padding: const EdgeInsets.only(bottom: 12),
+                              child: FlashTile(
+                                radius: 20,
+                                onTap: () => Navigator.push(c, MaterialPageRoute(builder: (_) => FichePage(f))),
+                                builder: (fg, accent) => ListTile(
+                                  leading: Icon(Icons.star, color: accent),
+                                  title: Text(f.title, style: TextStyle(color: fg, fontWeight: FontWeight.w600)),
+                                  subtitle: Text(f.category, style: TextStyle(color: fg.withOpacity(0.7))),
+                                ),
+                              ),
+                            )),
+                        const SizedBox(height: 4),
+                      ]);
+                    },
+                  ),
                   const Padding(
                     padding: EdgeInsets.only(left: 4, bottom: 10),
                     child: Text('Dossiers', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
@@ -383,7 +431,19 @@ class FichePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(fiche.title)),
+        appBar: AppBar(
+          title: Text(fiche.title),
+          actions: [
+            ValueListenableBuilder<Set<String>>(
+              valueListenable: Prefs.favorites,
+              builder: (_, favs, __) => IconButton(
+                tooltip: 'Favori',
+                icon: Icon(favs.contains(fiche.path) ? Icons.star : Icons.star_border),
+                onPressed: () => Prefs.toggleFav(fiche.path),
+              ),
+            ),
+          ],
+        ),
         body: AppBackground(
           watermark: iconFor(fiche.category),
           child: FutureBuilder<String>(
