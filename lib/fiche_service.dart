@@ -27,14 +27,14 @@ int naturalCompare(String a, String b) {
 }
 
 class Fiche {
-  final String category, path;
-  Fiche(this.category, this.path);
+  final String path;
+  Fiche(this.path);
   String get title => path.split('/').last.replaceAll('.md', '').replaceAll('-', ' ').replaceAll('_', ' ');
   String get rawUrl => 'https://raw.githubusercontent.com/$owner/$repo/$branch/${path.split('/').map(Uri.encodeComponent).join('/')}';
 }
 
 class FicheService {
-  static Future<Map<String, List<Fiche>>> loadIndex() async {
+  static Future<List<Fiche>> loadAllFiches() async {
     final prefs = await SharedPreferences.getInstance();
     List paths;
     try {
@@ -47,17 +47,14 @@ class FicheService {
       if (cached == null) rethrow;
       paths = jsonDecode(cached);
     }
-    final map = <String, List<Fiche>>{};
+    final list = <Fiche>[];
     for (final p in paths.cast<String>()) {
-      final parts = p.split('/');
-      if (parts.length == 3 && parts[0] == 'fiches' && p.endsWith('.md')) {
-        map.putIfAbsent(parts[1], () => []).add(Fiche(parts[1], p));
+      if (p.startsWith('fiches/') && p.endsWith('.md')) {
+        list.add(Fiche(p));
       }
     }
-    for (final l in map.values) {
-      l.sort((a, b) => naturalCompare(a.title, b.title));
-    }
-    return Map.fromEntries(map.entries.toList()..sort((a, b) => naturalCompare(a.key, b.key)));
+    list.sort((a, b) => naturalCompare(a.title, b.title));
+    return list;
   }
 
   static Future<String> loadContent(Fiche f) async {
