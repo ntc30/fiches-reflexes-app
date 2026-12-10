@@ -27,11 +27,11 @@
     var bar = document.createElement('div');
     bar.id = 'clic30-install';
     bar.style.cssText =
-      'position:fixed;left:12px;right:12px;bottom:12px;z-index:99999;' +
+      'position:fixed;left:12px;right:12px;bottom:12px;z-index:2147483647;' +
       'background:#0B1F4B;color:#fff;border:1.5px solid #4DA3FF;border-radius:16px;' +
       'padding:12px 14px;font:14px/1.35 system-ui,-apple-system,sans-serif;' +
       'box-shadow:0 6px 24px rgba(0,0,0,.45);display:flex;gap:10px;align-items:center;' +
-      'max-width:520px;margin:0 auto';
+      'max-width:520px;margin:0 auto;pointer-events:auto;touch-action:manipulation';
 
     var msg = document.createElement('div');
     msg.style.flex = '1';
@@ -43,8 +43,8 @@
       ok.textContent = label;
       ok.style.cssText =
         'background:#4DA3FF;color:#0B1F4B;border:0;border-radius:10px;' +
-        'padding:8px 14px;font-weight:700;font-size:14px;cursor:pointer';
-      ok.onclick = onClick;
+        'padding:10px 16px;font-weight:700;font-size:15px;cursor:pointer';
+      ok.addEventListener('click', onClick);
       bar.appendChild(ok);
     }
 
@@ -52,8 +52,8 @@
     close.textContent = '✕';
     close.setAttribute('aria-label', 'Fermer');
     close.style.cssText =
-      'background:transparent;color:#fff;border:0;font-size:18px;cursor:pointer;padding:4px 6px';
-    close.onclick = dismiss;
+      'background:transparent;color:#fff;border:0;font-size:20px;cursor:pointer;padding:8px 10px';
+    close.addEventListener('click', dismiss);
     bar.appendChild(close);
 
     document.body.appendChild(bar);
@@ -81,7 +81,14 @@
   if (isIOS) {
     window.addEventListener('load', function () {
       setTimeout(function () {
-        show('Installez Clic30 : appuyez sur Partager (carré avec une flèche), puis sur « Sur l’écran d’accueil ».', null, null);
+        var canShare = typeof navigator.share === 'function';
+        show(
+          'Installez Clic30 : touchez Partager, puis « Sur l’écran d’accueil ».',
+          canShare ? 'Partager' : null,
+          function () {
+            navigator.share({ title: 'Clic30', url: location.href }).catch(function () {});
+          }
+        );
       }, 2500);
     });
   }
