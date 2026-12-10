@@ -9,6 +9,7 @@ import 'phone_links.dart';
 
 const navy = Color(0xFF0B1F4B);
 const sky = Color(0xFF4DA3FF);
+const appTitle = 'Clic30';
 
 class Prefs {
   static final favorites = ValueNotifier<Set<String>>({});
@@ -53,7 +54,7 @@ class App extends StatelessWidget {
   const App({super.key});
   @override
   Widget build(BuildContext context) => MaterialApp(
-        title: 'Fiches Réflexes',
+        title: appTitle,
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
           useMaterial3: true,
@@ -62,18 +63,6 @@ class App extends StatelessWidget {
         ),
         home: const HomePage(),
       );
-}
-
-IconData iconFor(String c) {
-  final s = c.toLowerCase();
-  if (s.contains('secour') || s.contains('sant') || s.contains('medic')) return Icons.medical_services;
-  if (s.contains('urgen') || s.contains('num') || s.contains('tel')) return Icons.phone_in_talk;
-  if (s.contains('ducat') || s.contains('cole') || s.contains('forma')) return Icons.school;
-  if (s.contains('route') || s.contains('circ') || s.contains('auto') || s.contains('vehic')) return Icons.directions_car;
-  if (s.contains('incend') || s.contains('feu')) return Icons.local_fire_department;
-  if (s.contains('arme') || s.contains('tir') || s.contains('curit')) return Icons.shield;
-  if (s.contains('exemple')) return Icons.lightbulb;
-  return Icons.folder_special;
 }
 
 int _stableHash(String s) {
@@ -131,7 +120,7 @@ class FicheSearch extends SearchDelegate<void> {
         final texts = snap.data ?? const <String, String>{};
         final rows = <Widget>[];
         for (final f in all) {
-          final inTitle = q.isEmpty || _norm(f.title).contains(q) || _norm(f.category).contains(q);
+          final inTitle = q.isEmpty || _norm(f.title).contains(q);
           String? snippet;
           if (q.isNotEmpty) {
             final plain = (texts[f.path] ?? '').replaceAll(RegExp(r'[#*_>|`\[\]]'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
@@ -144,9 +133,9 @@ class FicheSearch extends SearchDelegate<void> {
           }
           if (!inTitle && snippet == null) continue;
           rows.add(ListTile(
-            leading: Icon(iconFor(f.category)),
+            leading: const Icon(Icons.description),
             title: Text(f.title),
-            subtitle: Text(snippet ?? f.category, maxLines: 2, overflow: TextOverflow.ellipsis),
+            subtitle: snippet == null ? null : Text(snippet, maxLines: 2, overflow: TextOverflow.ellipsis),
             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => FichePage(f))),
           ));
         }
@@ -251,40 +240,41 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  late Future<Map<String, List<Fiche>>> future = FicheService.loadIndex();
+  late Future<List<Fiche>> future = FicheService.loadAllFiches();
 
   Future<void> refresh() async {
-    setState(() => future = FicheService.loadIndex());
-    await future;
+    setState(() => future = FicheService.loadAllFiches());
+    try {
+      await future;
+    } catch (_) {}
   }
 
   Future<void> _search() async {
     try {
       final d = await future;
       if (!mounted) return;
-      showSearch(context: context, delegate: FicheSearch(d.values.expand((e) => e).toList()));
+      showSearch(context: context, delegate: FicheSearch(d));
     } catch (_) {}
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
-          title: const Text('Fiches Réflexes'),
+          title: const Text(appTitle),
           actions: [IconButton(tooltip: 'Rechercher', icon: const Icon(Icons.search), onPressed: _search)],
         ),
         body: AppBackground(
           watermark: Icons.bolt,
-          child: FutureBuilder<Map<String, List<Fiche>>>(
+          child: FutureBuilder<List<Fiche>>(
             future: future,
             builder: (c, s) {
               if (s.connectionState != ConnectionState.done) {
                 return const Center(child: CircularProgressIndicator(color: sky));
               }
-              if (s.hasError || s.data!.isEmpty) {
+              if (s.hasError || s.data == null || s.data!.isEmpty) {
                 return Center(child: TextButton(onPressed: refresh, child: const Text('Aucune fiche. Réessayer', style: TextStyle(color: Colors.white))));
               }
-              final data = s.data!;
-              final all = data.values.expand((e) => e).toList();
+              final all = s.data!;
               final daily = pickDaily(all);
               return RefreshIndicator(
                 onRefresh: refresh,
@@ -295,7 +285,7 @@ class _HomePageState extends State<HomePage> {
                     builder: (fg, accent) => ListTile(
                       leading: Icon(Icons.bolt, color: accent, size: 32),
                       title: Text('Fiche du jour', style: TextStyle(color: fg, fontWeight: FontWeight.bold)),
-                      subtitle: Text('${daily.category} · ${daily.title}', style: TextStyle(color: fg)),
+                      subtitle: Text(daily.title, style: TextStyle(color: fg)),
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -317,7 +307,6 @@ class _HomePageState extends State<HomePage> {
                                 builder: (fg, accent) => ListTile(
                                   leading: Icon(Icons.star, color: accent),
                                   title: Text(f.title, style: TextStyle(color: fg, fontWeight: FontWeight.w600)),
-                                  subtitle: Text(f.category, style: TextStyle(color: fg.withOpacity(0.7))),
                                 ),
                               ),
                             )),
@@ -327,26 +316,21 @@ class _HomePageState extends State<HomePage> {
                   ),
                   const Padding(
                     padding: EdgeInsets.only(left: 4, bottom: 10),
-                    child: Text('Dossiers', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
+                    child: Text('Fiches', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
                   ),
-                  GridView.count(
-                    crossAxisCount: 2,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    mainAxisSpacing: 12,
-                    crossAxisSpacing: 12,
-                    children: data.entries
-                        .map((e) => FlashTile(
-                              onTap: () => Navigator.push(c, MaterialPageRoute(builder: (_) => CategoryPage(e.key, e.value))),
-                              builder: (fg, accent) => Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                                Icon(iconFor(e.key), size: 48, color: accent),
-                                const SizedBox(height: 8),
-                                Text(e.key, textAlign: TextAlign.center, style: TextStyle(color: fg, fontSize: 18, fontWeight: FontWeight.bold)),
-                                Text('${e.value.length} fiche(s)', style: TextStyle(color: fg.withOpacity(0.7))),
-                              ]),
-                            ))
-                        .toList(),
-                  ),
+                  ...all.map((f) => Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: FlashTile(
+                          radius: 20,
+                          onTap: () => Navigator.push(c, MaterialPageRoute(builder: (_) => FichePage(f))),
+                          builder: (fg, accent) => ListTile(
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
+                            leading: Icon(Icons.description, color: accent),
+                            title: Text(f.title, style: TextStyle(color: fg, fontWeight: FontWeight.w600)),
+                            trailing: Icon(Icons.chevron_right, color: accent),
+                          ),
+                        ),
+                      )),
                   FutureBuilder<PackageInfo>(
                     future: PackageInfo.fromPlatform(),
                     builder: (_, v) => Padding(
@@ -362,60 +346,6 @@ class _HomePageState extends State<HomePage> {
                 ]),
               );
             },
-          ),
-        ),
-      );
-}
-
-class CategoryPage extends StatelessWidget {
-  final String name;
-  final List<Fiche> fiches;
-  const CategoryPage(this.name, this.fiches, {super.key});
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(name)),
-        body: AppBackground(
-          watermark: iconFor(name),
-          child: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.10),
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: sky.withOpacity(0.6)),
-                ),
-                child: Row(children: [
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: const BoxDecoration(color: sky, shape: BoxShape.circle),
-                    child: Icon(iconFor(name), color: navy, size: 30),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(name, style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w800)),
-                      Text('${fiches.length} fiche(s)', style: const TextStyle(color: Colors.white70)),
-                    ]),
-                  ),
-                ]),
-              ),
-              const SizedBox(height: 18),
-              ...fiches.map((f) => Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: FlashTile(
-                      radius: 20,
-                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => FichePage(f))),
-                      builder: (fg, accent) => ListTile(
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
-                        leading: Icon(iconFor(name), color: accent),
-                        title: Text(f.title, style: TextStyle(color: fg, fontWeight: FontWeight.w600)),
-                        trailing: Icon(Icons.chevron_right, color: accent),
-                      ),
-                    ),
-                  )),
-            ],
           ),
         ),
       );
@@ -523,7 +453,7 @@ class FichePage extends StatelessWidget {
           ],
         ),
         body: AppBackground(
-          watermark: iconFor(fiche.category),
+          watermark: Icons.description,
           child: FutureBuilder<List<String?>>(
             future: Future.wait<String?>([FicheService.loadContent(fiche), FicheService.loadDate(fiche)]),
             builder: (c, s) {
