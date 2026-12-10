@@ -71,8 +71,8 @@
     var ol = document.createElement('ol');
     ol.style.cssText = 'margin:0 0 14px 20px;padding:0';
     [
-      'Dans Safari, touchez le bouton Partager (carré avec une flèche vers le haut, ou menu •••).',
-      'Faites défiler la liste et touchez « Sur l’écran d’accueil ».',
+      'Fermez ce message, puis touchez le bouton Partager de Safari (carré avec une flèche vers le haut, dans la barre du navigateur ou via le menu •••).',
+      'Dans la liste, touchez « Sur l’écran d’accueil » (faites défiler si besoin).',
       'Touchez « Ajouter ».'
     ].forEach(function (t) {
       var li = document.createElement('li');
@@ -83,18 +83,7 @@
     card.appendChild(ol);
     var row = document.createElement('div');
     row.style.cssText = 'display:flex;gap:10px;justify-content:flex-end;align-items:center';
-    if (typeof navigator.share === 'function') {
-      var sh = btn('Ouvrir Partager', true);
-      bind(sh, function () {
-        try {
-          var p = navigator.share({ title: 'Clic30', url: location.href });
-          if (p && p.catch) p.catch(function () {});
-        } catch (e) {}
-      });
-      row.appendChild(sh);
-    }
-    var ok = btn('Fermer', false);
-    ok.style.fontSize = '16px';
+    var ok = btn('Compris', true);
     bind(ok, function () {
       var g = document.getElementById('clic30-guide');
       if (g) g.remove();
