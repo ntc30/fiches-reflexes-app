@@ -61,6 +61,11 @@
       ]
     },
     {
+      "name": "vector_math",
+      "version": "2.4.3",
+      "dependencies": []
+    },
+    {
       "name": "sky_engine",
       "version": "0.0.0",
       "dependencies": []
@@ -92,11 +97,6 @@
     {
       "name": "characters",
       "version": "1.4.1",
-      "dependencies": []
-    },
-    {
-      "name": "vector_math",
-      "version": "2.4.4",
       "dependencies": []
     },
     {
@@ -582,8 +582,16 @@
       ]
     },
     {
+      "name": "async",
+      "version": "2.13.1",
+      "dependencies": [
+        "collection",
+        "meta"
+      ]
+    },
+    {
       "name": "flutter_markdown_plus",
-      "version": "1.0.12",
+      "version": "1.1.0",
       "dependencies": [
         "flutter",
         "markdown",
@@ -596,14 +604,6 @@
       "version": "7.4.0",
       "dependencies": [
         "args"
-      ]
-    },
-    {
-      "name": "async",
-      "version": "2.13.1",
-      "dependencies": [
-        "collection",
-        "meta"
       ]
     },
     {

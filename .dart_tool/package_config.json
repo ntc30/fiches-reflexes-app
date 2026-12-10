@@ -99,9 +99,9 @@
     },
     {
       "name": "flutter_markdown_plus",
-      "rootUri": "file:///C:/Users/NTECH/AppData/Local/Pub/Cache/hosted/pub.dev/flutter_markdown_plus-1.0.12",
+      "rootUri": "file:///C:/Users/NTECH/AppData/Local/Pub/Cache/hosted/pub.dev/flutter_markdown_plus-1.1.0",
       "packageUri": "lib/",
-      "languageVersion": "3.4"
+      "languageVersion": "3.9"
     },
     {
       "name": "flutter_web_plugins",
@@ -447,7 +447,7 @@
     },
     {
       "name": "vector_math",
-      "rootUri": "file:///C:/Users/NTECH/AppData/Local/Pub/Cache/hosted/pub.dev/vector_math-2.4.4",
+      "rootUri": "file:///C:/Users/NTECH/AppData/Local/Pub/Cache/hosted/pub.dev/vector_math-2.4.3",
       "packageUri": "lib/",
       "languageVersion": "3.10"
     },
