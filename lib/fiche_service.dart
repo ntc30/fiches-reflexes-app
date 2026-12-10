@@ -55,4 +55,14 @@ class FicheService {
       return c;
     }
   }
+
+  static Future<Map<String, String>> loadAll(List<Fiche> list) async {
+    final out = <String, String>{};
+    await Future.wait(list.map((f) async {
+      try {
+        out[f.path] = await loadContent(f);
+      } catch (_) {}
+    }));
+    return out;
+  }
 }

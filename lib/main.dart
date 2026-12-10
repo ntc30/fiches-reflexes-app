@@ -33,6 +33,68 @@ IconData iconFor(String c) {
   return Icons.folder_special;
 }
 
+String _norm(String s) {
+  const m = {'é': 'e', 'è': 'e', 'ê': 'e', 'ë': 'e', 'à': 'a', 'â': 'a', 'î': 'i', 'ï': 'i', 'ô': 'o', 'ù': 'u', 'û': 'u', 'ü': 'u', 'ç': 'c'};
+  var o = s.toLowerCase();
+  m.forEach((k, v) => o = o.replaceAll(k, v));
+  return o;
+}
+
+class FicheSearch extends SearchDelegate<void> {
+  final List<Fiche> all;
+  late final Future<Map<String, String>> contents = FicheService.loadAll(all);
+  FicheSearch(this.all) : super(searchFieldLabel: 'Rechercher dans les fiches');
+
+  @override
+  List<Widget> buildActions(BuildContext context) => [IconButton(icon: const Icon(Icons.clear), onPressed: () => query = '')];
+
+  @override
+  Widget buildLeading(BuildContext context) => IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => close(context, null));
+
+  @override
+  Widget buildResults(BuildContext context) => _list(context);
+
+  @override
+  Widget buildSuggestions(BuildContext context) => _list(context);
+
+  Widget _list(BuildContext context) {
+    final q = _norm(query.trim());
+    return FutureBuilder<Map<String, String>>(
+      future: contents,
+      builder: (_, snap) {
+        final texts = snap.data ?? const <String, String>{};
+        final rows = <Widget>[];
+        for (final f in all) {
+          final inTitle = q.isEmpty || _norm(f.title).contains(q) || _norm(f.category).contains(q);
+          String? snippet;
+          if (q.isNotEmpty) {
+            final plain = (texts[f.path] ?? '').replaceAll(RegExp(r'[#*_>|`\[\]]'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+            final i = _norm(plain).indexOf(q);
+            if (i >= 0) {
+              final start = i > 30 ? i - 30 : 0;
+              final end = (i + q.length + 50) < plain.length ? (i + q.length + 50) : plain.length;
+              snippet = '…${plain.substring(start, end)}…';
+            }
+          }
+          if (!inTitle && snippet == null) continue;
+          rows.add(ListTile(
+            leading: Icon(iconFor(f.category)),
+            title: Text(f.title),
+            subtitle: Text(snippet ?? f.category, maxLines: 2, overflow: TextOverflow.ellipsis),
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => FichePage(f))),
+          ));
+        }
+        return ListView(children: [
+          if (snap.connectionState != ConnectionState.done) const LinearProgressIndicator(),
+          if (rows.isEmpty && snap.connectionState == ConnectionState.done)
+            const Padding(padding: EdgeInsets.all(24), child: Center(child: Text('Aucune fiche trouvée'))),
+          ...rows,
+        ]);
+      },
+    );
+  }
+}
+
 class AppBackground extends StatelessWidget {
   final Widget child;
   final IconData? watermark;
@@ -130,9 +192,20 @@ class _HomePageState extends State<HomePage> {
     await future;
   }
 
+  Future<void> _search() async {
+    try {
+      final d = await future;
+      if (!mounted) return;
+      showSearch(context: context, delegate: FicheSearch(d.values.expand((e) => e).toList()));
+    } catch (_) {}
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Fiches Réflexes')),
+        appBar: AppBar(
+          title: const Text('Fiches Réflexes'),
+          actions: [IconButton(tooltip: 'Rechercher', icon: const Icon(Icons.search), onPressed: _search)],
+        ),
         body: AppBackground(
           watermark: Icons.bolt,
           child: FutureBuilder<Map<String, List<Fiche>>>(
