@@ -19,6 +19,13 @@ jobs:
         with:
           channel: stable
       - run: flutter create --platforms=web --org fr.fiches --project-name fiches_reflexes .
+      - name: PWA Clic30 (manifest + invitation a installer)
+        run: |
+          cp pwa/install.js web/install.js
+          cp pwa/manifest.json web/manifest.json
+          sed -i 's#</head>#  <script src="install.js"></script>\n</head>#' web/index.html
+          sed -i 's#<title>fiches_reflexes</title>#<title>Clic30</title>#' web/index.html
+          sed -i 's#content="fiches_reflexes"#content="Clic30"#' web/index.html
       - run: flutter pub get
       - run: flutter build web --release --base-href /fiches-reflexes-app/
       - uses: actions/upload-pages-artifact@v3
