@@ -166,9 +166,13 @@ class _VideoBoxState extends State<VideoBox> {
       if (ready && !playing)
         Center(
           child: Container(
-            padding: const EdgeInsets.all(10),
-            decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
-            child: Icon(Icons.play_arrow, color: Colors.white, size: widget.fill ? 34 : 44),
+            padding: EdgeInsets.all(widget.fill ? 8 : 12),
+            decoration: BoxDecoration(
+              color: Colors.black45,
+              shape: BoxShape.circle,
+              border: Border.all(color: Colors.white70, width: 2),
+            ),
+            child: Icon(Icons.play_arrow, color: Colors.white, size: widget.fill ? 30 : 44),
           ),
         ),
       if (ready && widget.interactive)
@@ -180,7 +184,7 @@ class _VideoBoxState extends State<VideoBox> {
         ),
     ]);
     final box = ClipRRect(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: widget.fill ? BorderRadius.zero : BorderRadius.circular(14),
       child: widget.fill
           ? layers
           : AspectRatio(
@@ -229,23 +233,53 @@ class _FicheCardState extends State<FicheCard> {
 
   @override
   Widget build(BuildContext context) => FlashTile(
-        radius: 20,
+        radius: 22,
         onTap: widget.onTap,
         builder: (fg, accent) => Padding(
           padding: const EdgeInsets.all(12),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(
-              widget.fiche.title,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: fg, fontSize: 15, fontWeight: FontWeight.w700),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Icon(video != null ? Icons.play_circle_fill : Icons.description, size: 18, color: accent),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  widget.fiche.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: fg, fontSize: 15, fontWeight: FontWeight.w800, height: 1.15),
+                ),
+              ),
+            ]),
+            const SizedBox(height: 6),
+            Container(
+              width: 32,
+              height: 3,
+              decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(2)),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             Expanded(
-              child: video != null
-                  ? VideoBox(key: ValueKey(video), url: video!, fill: true)
-                  : Center(child: Icon(Icons.description, size: 56, color: accent)),
+              child: Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: Colors.white24),
+                  boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 8, offset: Offset(0, 3))],
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(15),
+                  child: video != null
+                      ? VideoBox(key: ValueKey(video), url: video!, fill: true)
+                      : Container(
+                          decoration: const BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [Color(0xFF1B4F9C), navy],
+                            ),
+                          ),
+                          child: const Center(child: Icon(Icons.description, size: 48, color: Colors.white54)),
+                        ),
+                ),
+              ),
             ),
           ]),
         ),
@@ -329,17 +363,24 @@ class AppBackground extends StatelessWidget {
         ),
         child: Stack(children: [
           Positioned.fill(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Opacity(
-                opacity: 0.16,
-                child: Image.asset(
-                  logoBackground,
-                  fit: BoxFit.contain,
-                  errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+            child: LayoutBuilder(builder: (context, box) {
+              final side = (box.biggest.shortestSide * 0.55).clamp(180.0, 340.0).toDouble();
+              return Center(
+                child: Opacity(
+                  opacity: 0.10,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(side * 0.2),
+                    child: Image.asset(
+                      logoBackground,
+                      width: side,
+                      height: side,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                    ),
+                  ),
                 ),
-              ),
-            ),
+              );
+            }),
           ),
           Positioned(top: -80, right: -60, child: _circle(240, sky.withOpacity(0.12))),
           Positioned(bottom: -100, left: -80, child: _circle(300, Colors.white.withOpacity(0.06))),
@@ -380,13 +421,20 @@ class _FlashTileState extends State<FlashTile> {
   Widget build(BuildContext context) => AnimatedContainer(
         duration: const Duration(milliseconds: 120),
         decoration: BoxDecoration(
-          color: flash ? Colors.white : Colors.white.withOpacity(0.12),
+          color: flash ? Colors.white : null,
+          gradient: flash
+              ? null
+              : LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Colors.white.withOpacity(0.20), Colors.white.withOpacity(0.06)],
+                ),
           borderRadius: BorderRadius.circular(widget.radius),
           border: Border.all(color: flash ? Colors.white : sky, width: 1.5),
           boxShadow: [
             BoxShadow(
-              color: flash ? Colors.white.withOpacity(0.6) : Colors.black26,
-              blurRadius: flash ? 20 : 8,
+              color: flash ? Colors.white.withOpacity(0.6) : sky.withOpacity(0.25),
+              blurRadius: flash ? 20 : 14,
               offset: const Offset(0, 3),
             ),
           ],
@@ -500,9 +548,9 @@ class _HomePageState extends State<HomePage> {
                         shrinkWrap: true,
                         physics: const NeverScrollableScrollPhysics(),
                         gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                          maxCrossAxisExtent: 240,
-                          mainAxisSpacing: 12,
-                          crossAxisSpacing: 12,
+                          maxCrossAxisExtent: 260,
+                          mainAxisSpacing: 14,
+                          crossAxisSpacing: 14,
                           childAspectRatio: 1,
                         ),
                         itemCount: all.length,
