@@ -10,10 +10,14 @@ const sky = Color(0xFF4DA3FF);
 
 class Prefs {
   static final favorites = ValueNotifier<Set<String>>({});
+  static final textScale = ValueNotifier<double>(1.0);
+  static final contrast = ValueNotifier<bool>(false);
 
   static Future<void> load() async {
     final p = await SharedPreferences.getInstance();
     favorites.value = (p.getStringList('favs') ?? []).toSet();
+    textScale.value = p.getDouble('scale') ?? 1.0;
+    contrast.value = p.getBool('contrast') ?? false;
   }
 
   static Future<void> toggleFav(String path) async {
@@ -22,6 +26,18 @@ class Prefs {
     favorites.value = s;
     final p = await SharedPreferences.getInstance();
     await p.setStringList('favs', s.toList());
+  }
+
+  static Future<void> setScale(double v) async {
+    textScale.value = v;
+    final p = await SharedPreferences.getInstance();
+    await p.setDouble('scale', v);
+  }
+
+  static Future<void> setContrast(bool v) async {
+    contrast.value = v;
+    final p = await SharedPreferences.getInstance();
+    await p.setBool('contrast', v);
   }
 }
 
@@ -429,6 +445,41 @@ class FichePage extends StatelessWidget {
     );
   }
 
+  void _settings(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: navy,
+      builder: (_) => Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('Taille du texte', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+          ValueListenableBuilder<double>(
+            valueListenable: Prefs.textScale,
+            builder: (_, v, __) => Slider(
+              value: v,
+              min: 0.8,
+              max: 1.8,
+              divisions: 10,
+              label: '${(v * 100).round()} %',
+              activeColor: sky,
+              onChanged: Prefs.setScale,
+            ),
+          ),
+          ValueListenableBuilder<bool>(
+            valueListenable: Prefs.contrast,
+            builder: (_, v, __) => SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              activeColor: sky,
+              title: const Text('Contraste élevé', style: TextStyle(color: Colors.white)),
+              value: v,
+              onChanged: Prefs.setContrast,
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
@@ -442,6 +493,7 @@ class FichePage extends StatelessWidget {
                 onPressed: () => Prefs.toggleFav(fiche.path),
               ),
             ),
+            IconButton(tooltip: 'Affichage', icon: const Icon(Icons.text_fields), onPressed: () => _settings(context)),
           ],
         ),
         body: AppBackground(
@@ -455,38 +507,47 @@ class FichePage extends StatelessWidget {
               if (s.hasError) {
                 return const Center(child: Text('Fiche indisponible', style: TextStyle(color: Colors.white)));
               }
-              return Container(
-                margin: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.10),
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: sky.withOpacity(0.6)),
-                ),
-                child: Markdown(
-                  data: s.data!,
-                  padding: const EdgeInsets.all(20),
-                  styleSheet: _style,
-                  imageBuilder: _image,
-                  onTapLink: (_, href, __) async {
-                    final uri = Uri.tryParse(href ?? '');
-                    if (uri == null) return;
+              return ValueListenableBuilder<bool>(
+                valueListenable: Prefs.contrast,
+                builder: (_, hc, __) => ValueListenableBuilder<double>(
+                  valueListenable: Prefs.textScale,
+                  builder: (_, scale, __) => Container(
+                    margin: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: hc ? Colors.black : Colors.white.withOpacity(0.10),
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(color: hc ? Colors.white : sky.withOpacity(0.6)),
+                    ),
+                    child: MediaQuery(
+                      data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(scale)),
+                      child: Markdown(
+                        data: s.data!,
+                        padding: const EdgeInsets.all(20),
+                        styleSheet: _style,
+                        imageBuilder: _image,
+                        onTapLink: (_, href, __) async {
+                          final uri = Uri.tryParse(href ?? '');
+                          if (uri == null) return;
 
-                    if (uri.scheme != 'tel' ||
-                        uri.hasQuery ||
-                        uri.hasFragment ||
-                        !RegExp(r'^\+?[0-9]{2,15}$').hasMatch(uri.path)) {
-                      return;
-                    }
+                          if (uri.scheme != 'tel' ||
+                              uri.hasQuery ||
+                              uri.hasFragment ||
+                              !RegExp(r'^\+?[0-9]{2,15}$').hasMatch(uri.path)) {
+                            return;
+                          }
 
-                    try {
-                      if (await launchUrl(uri, mode: LaunchMode.externalApplication, webOnlyWindowName: '_self')) return;
-                    } catch (_) {}
+                          try {
+                            if (await launchUrl(uri, mode: LaunchMode.externalApplication, webOnlyWindowName: '_self')) return;
+                          } catch (_) {}
 
-                    if (!c.mounted) return;
-                    ScaffoldMessenger.of(c).showSnackBar(
-                      SnackBar(content: Text('Impossible d’ouvrir Téléphone. Numéro : ${uri.path}')),
-                    );
-                  },
+                          if (!c.mounted) return;
+                          ScaffoldMessenger.of(c).showSnackBar(
+                            SnackBar(content: Text('Impossible d’ouvrir Téléphone. Numéro : ${uri.path}')),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
                 ),
               );
             },
