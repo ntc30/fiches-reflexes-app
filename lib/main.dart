@@ -4,6 +4,7 @@ import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:video_player/video_player.dart';
 import 'fiche_service.dart';
 import 'phone_links.dart';
 
@@ -93,6 +94,145 @@ String _norm(String s) {
   var o = s.toLowerCase();
   m.forEach((k, v) => o = o.replaceAll(k, v));
   return o;
+}
+
+final RegExp _videoLine = RegExp(r'^.*\]\(([^)\s]+\.(?:mp4|m4v|mov|webm))\).*$', multiLine: true, caseSensitive: false);
+final Map<String, String?> _videoCache = {};
+
+String? videoUrlOf(Fiche f, String md) {
+  final m = _videoLine.firstMatch(md);
+  if (m == null) return null;
+  try {
+    final u = Uri.parse(m[1]!);
+    return (u.hasScheme ? u : Uri.parse(f.rawUrl).resolveUri(u)).toString();
+  } catch (_) {
+    return null;
+  }
+}
+
+class VideoBox extends StatefulWidget {
+  final String url;
+  final bool interactive;
+  const VideoBox({super.key, required this.url, this.interactive = false});
+  @override
+  State<VideoBox> createState() => _VideoBoxState();
+}
+
+class _VideoBoxState extends State<VideoBox> {
+  late final VideoPlayerController c = VideoPlayerController.networkUrl(Uri.parse(widget.url));
+  bool ready = false;
+  bool failed = false;
+
+  void _tick() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.interactive) c.addListener(_tick);
+    c.initialize().then((_) async {
+      if (!widget.interactive) await c.seekTo(const Duration(milliseconds: 800));
+      if (mounted) setState(() => ready = true);
+    }).catchError((_) {
+      if (mounted) setState(() => failed = true);
+    });
+  }
+
+  @override
+  void dispose() {
+    c.removeListener(_tick);
+    c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final playing = ready && c.value.isPlaying;
+    final box = ClipRRect(
+      borderRadius: BorderRadius.circular(16),
+      child: AspectRatio(
+        aspectRatio: ready && c.value.aspectRatio > 0 ? c.value.aspectRatio : 16 / 9,
+        child: Stack(fit: StackFit.expand, children: [
+          Container(color: Colors.black),
+          if (ready) VideoPlayer(c),
+          if (!ready && !failed) const Center(child: CircularProgressIndicator(color: sky)),
+          if (failed) const Center(child: Text('Vidéo indisponible', style: TextStyle(color: Colors.white70))),
+          if (ready && !playing)
+            Center(
+              child: Container(
+                padding: const EdgeInsets.all(12),
+                decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
+                child: const Icon(Icons.play_arrow, color: Colors.white, size: 44),
+              ),
+            ),
+          if (ready && widget.interactive)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: VideoProgressIndicator(c, allowScrubbing: true, colors: const VideoProgressColors(playedColor: sky)),
+            ),
+        ]),
+      ),
+    );
+    if (!widget.interactive) return box;
+    return GestureDetector(
+      onTap: ready ? () => c.value.isPlaying ? c.pause() : c.play() : null,
+      child: box,
+    );
+  }
+}
+
+class FicheCard extends StatefulWidget {
+  final Fiche fiche;
+  final VoidCallback onTap;
+  const FicheCard(this.fiche, {super.key, required this.onTap});
+  @override
+  State<FicheCard> createState() => _FicheCardState();
+}
+
+class _FicheCardState extends State<FicheCard> {
+  String? video;
+
+  @override
+  void initState() {
+    super.initState();
+    final p = widget.fiche.path;
+    if (_videoCache.containsKey(p)) {
+      video = _videoCache[p];
+    } else {
+      _load();
+    }
+  }
+
+  Future<void> _load() async {
+    try {
+      final md = await FicheService.loadContent(widget.fiche);
+      final v = videoUrlOf(widget.fiche, md);
+      _videoCache[widget.fiche.path] = v;
+      if (mounted) setState(() => video = v);
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) => FlashTile(
+        radius: 20,
+        onTap: widget.onTap,
+        builder: (fg, accent) => Column(mainAxisSize: MainAxisSize.min, children: [
+          if (video != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+              child: VideoBox(key: ValueKey(video), url: video!),
+            ),
+          ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
+            leading: Icon(video != null ? Icons.play_circle_fill : Icons.description, color: accent),
+            title: Text(widget.fiche.title, style: TextStyle(color: fg, fontWeight: FontWeight.w600)),
+            trailing: Icon(Icons.chevron_right, color: accent),
+          ),
+        ]),
+      );
 }
 
 class FicheSearch extends SearchDelegate<void> {
@@ -243,6 +383,7 @@ class _HomePageState extends State<HomePage> {
   late Future<List<Fiche>> future = FicheService.loadAllFiches();
 
   Future<void> refresh() async {
+    _videoCache.clear();
     setState(() => future = FicheService.loadAllFiches());
     try {
       await future;
@@ -320,15 +461,9 @@ class _HomePageState extends State<HomePage> {
                   ),
                   ...all.map((f) => Padding(
                         padding: const EdgeInsets.only(bottom: 12),
-                        child: FlashTile(
-                          radius: 20,
+                        child: FicheCard(
+                          f,
                           onTap: () => Navigator.push(c, MaterialPageRoute(builder: (_) => FichePage(f))),
-                          builder: (fg, accent) => ListTile(
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
-                            leading: Icon(Icons.description, color: accent),
-                            title: Text(f.title, style: TextStyle(color: fg, fontWeight: FontWeight.w600)),
-                            trailing: Icon(Icons.chevron_right, color: accent),
-                          ),
                         ),
                       )),
                   FutureBuilder<PackageInfo>(
@@ -398,6 +533,56 @@ class FichePage extends StatelessWidget {
           errorWidget: (c, u, e) => Text(alt ?? 'Image indisponible', style: const TextStyle(color: Colors.white54)),
         ),
       ),
+    );
+  }
+
+  Future<void> _onTapLink(BuildContext c, String? href) async {
+    final uri = Uri.tryParse(href ?? '');
+    if (uri == null) return;
+
+    if (uri.scheme != 'tel' ||
+        uri.hasQuery ||
+        uri.hasFragment ||
+        !RegExp(r'^\+?[0-9]{2,15}$').hasMatch(uri.path)) {
+      return;
+    }
+
+    try {
+      if (await launchUrl(uri, mode: LaunchMode.externalApplication, webOnlyWindowName: '_self')) return;
+    } catch (_) {}
+
+    if (!c.mounted) return;
+    ScaffoldMessenger.of(c).showSnackBar(
+      SnackBar(content: Text('Impossible d’ouvrir Téléphone. Numéro : ${uri.path}')),
+    );
+  }
+
+  Widget _md(BuildContext c, String data) => MarkdownBody(
+        data: data,
+        styleSheet: _style,
+        imageBuilder: _image,
+        onTapLink: (_, href, __) => _onTapLink(c, href),
+      );
+
+  Widget _content(BuildContext c, String text) {
+    final m = _videoLine.firstMatch(text);
+    final url = m == null ? null : videoUrlOf(fiche, text);
+    final parts = <Widget>[];
+    if (m == null || url == null) {
+      parts.add(_md(c, text));
+    } else {
+      final before = text.substring(0, m.start);
+      final after = text.substring(m.end);
+      if (before.trim().isNotEmpty) parts.add(_md(c, before));
+      parts.add(Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: VideoBox(key: ValueKey(url), url: url, interactive: true),
+      ));
+      if (after.trim().isNotEmpty) parts.add(_md(c, after));
+    }
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(20),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: parts),
     );
   }
 
@@ -480,32 +665,7 @@ class FichePage extends StatelessWidget {
                       Expanded(
                         child: MediaQuery(
                           data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(scale)),
-                          child: Markdown(
-                            data: content,
-                            padding: const EdgeInsets.all(20),
-                            styleSheet: _style,
-                            imageBuilder: _image,
-                            onTapLink: (_, href, __) async {
-                              final uri = Uri.tryParse(href ?? '');
-                              if (uri == null) return;
-
-                              if (uri.scheme != 'tel' ||
-                                  uri.hasQuery ||
-                                  uri.hasFragment ||
-                                  !RegExp(r'^\+?[0-9]{2,15}$').hasMatch(uri.path)) {
-                                return;
-                              }
-
-                              try {
-                                if (await launchUrl(uri, mode: LaunchMode.externalApplication, webOnlyWindowName: '_self')) return;
-                              } catch (_) {}
-
-                              if (!c.mounted) return;
-                              ScaffoldMessenger.of(c).showSnackBar(
-                                SnackBar(content: Text('Impossible d’ouvrir Téléphone. Numéro : ${uri.path}')),
-                              );
-                            },
-                          ),
+                          child: _content(c, content),
                         ),
                       ),
                       if (date != null)

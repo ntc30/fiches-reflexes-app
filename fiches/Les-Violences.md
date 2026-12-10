@@ -6,7 +6,7 @@
 
 ## 📽️ Vidéo de sensibilisation
 
-[▶️ Visionner la vidéo explicative sur les violences](assets/videos/les-violences.mov)
+[▶️ Visionner la vidéo explicative sur les violences](videos/violences.mp4)
 
 ---
 
