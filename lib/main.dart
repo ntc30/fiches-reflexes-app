@@ -333,7 +333,7 @@ class FichePage extends StatelessWidget {
                     }
 
                     try {
-                      if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
+                      if (await launchUrl(uri, mode: LaunchMode.externalApplication, webOnlyWindowName: '_self')) return;
                     } catch (_) {}
 
                     if (!c.mounted) return;
