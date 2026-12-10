@@ -12,6 +12,7 @@ dependencies:
   http: ^1.2.0
   shared_preferences: ^2.2.0
   flutter_markdown_plus: any
+  url_launcher: ^6.3.0
 
 flutter:
   uses-material-design: true

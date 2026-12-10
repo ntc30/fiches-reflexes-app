@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'fiche_service.dart';
 
 const navy = Color(0xFF0B1F4B);
@@ -320,6 +321,26 @@ class FichePage extends StatelessWidget {
                   padding: const EdgeInsets.all(20),
                   styleSheet: _style,
                   imageBuilder: _image,
+                  onTapLink: (_, href, __) async {
+                    final uri = Uri.tryParse(href ?? '');
+                    if (uri == null) return;
+
+                    if (uri.scheme != 'tel' ||
+                        uri.hasQuery ||
+                        uri.hasFragment ||
+                        !RegExp(r'^\+?[0-9]{2,15}$').hasMatch(uri.path)) {
+                      return;
+                    }
+
+                    try {
+                      if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
+                    } catch (_) {}
+
+                    if (!c.mounted) return;
+                    ScaffoldMessenger.of(c).showSnackBar(
+                      SnackBar(content: Text('Impossible d’ouvrir Téléphone. Numéro : ${uri.path}')),
+                    );
+                  },
                 ),
               );
             },
