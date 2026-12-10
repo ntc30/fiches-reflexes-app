@@ -115,7 +115,8 @@ String? videoUrlOf(Fiche f, String md) {
 class VideoBox extends StatefulWidget {
   final String url;
   final bool interactive;
-  const VideoBox({super.key, required this.url, this.interactive = false});
+  final bool fill;
+  const VideoBox({super.key, required this.url, this.interactive = false, this.fill = false});
   @override
   State<VideoBox> createState() => _VideoBoxState();
 }
@@ -151,32 +152,41 @@ class _VideoBoxState extends State<VideoBox> {
   @override
   Widget build(BuildContext context) {
     final playing = ready && c.value.isPlaying;
+    final layers = Stack(fit: StackFit.expand, children: [
+      Container(color: Colors.black),
+      if (ready && widget.fill)
+        FittedBox(
+          fit: BoxFit.cover,
+          clipBehavior: Clip.hardEdge,
+          child: SizedBox(width: c.value.size.width, height: c.value.size.height, child: VideoPlayer(c)),
+        ),
+      if (ready && !widget.fill) VideoPlayer(c),
+      if (!ready && !failed) const Center(child: CircularProgressIndicator(color: sky)),
+      if (failed) const Center(child: Text('Vidéo indisponible', style: TextStyle(color: Colors.white70))),
+      if (ready && !playing)
+        Center(
+          child: Container(
+            padding: const EdgeInsets.all(10),
+            decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
+            child: Icon(Icons.play_arrow, color: Colors.white, size: widget.fill ? 34 : 44),
+          ),
+        ),
+      if (ready && widget.interactive)
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: VideoProgressIndicator(c, allowScrubbing: true, colors: const VideoProgressColors(playedColor: sky)),
+        ),
+    ]);
     final box = ClipRRect(
-      borderRadius: BorderRadius.circular(16),
-      child: AspectRatio(
-        aspectRatio: ready && c.value.aspectRatio > 0 ? c.value.aspectRatio : 16 / 9,
-        child: Stack(fit: StackFit.expand, children: [
-          Container(color: Colors.black),
-          if (ready) VideoPlayer(c),
-          if (!ready && !failed) const Center(child: CircularProgressIndicator(color: sky)),
-          if (failed) const Center(child: Text('Vidéo indisponible', style: TextStyle(color: Colors.white70))),
-          if (ready && !playing)
-            Center(
-              child: Container(
-                padding: const EdgeInsets.all(12),
-                decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
-                child: const Icon(Icons.play_arrow, color: Colors.white, size: 44),
-              ),
+      borderRadius: BorderRadius.circular(14),
+      child: widget.fill
+          ? layers
+          : AspectRatio(
+              aspectRatio: ready && c.value.aspectRatio > 0 ? c.value.aspectRatio : 16 / 9,
+              child: layers,
             ),
-          if (ready && widget.interactive)
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: VideoProgressIndicator(c, allowScrubbing: true, colors: const VideoProgressColors(playedColor: sky)),
-            ),
-        ]),
-      ),
     );
     if (!widget.interactive) return box;
     return GestureDetector(
@@ -221,19 +231,24 @@ class _FicheCardState extends State<FicheCard> {
   Widget build(BuildContext context) => FlashTile(
         radius: 20,
         onTap: widget.onTap,
-        builder: (fg, accent) => Column(mainAxisSize: MainAxisSize.min, children: [
-          if (video != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-              child: VideoBox(key: ValueKey(video), url: video!),
+        builder: (fg, accent) => Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(
+              widget.fiche.title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: fg, fontSize: 15, fontWeight: FontWeight.w700),
             ),
-          ListTile(
-            contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
-            leading: Icon(video != null ? Icons.play_circle_fill : Icons.description, color: accent),
-            title: Text(widget.fiche.title, style: TextStyle(color: fg, fontWeight: FontWeight.w600)),
-            trailing: Icon(Icons.chevron_right, color: accent),
-          ),
-        ]),
+            const SizedBox(height: 8),
+            Expanded(
+              child: video != null
+                  ? VideoBox(key: ValueKey(video), url: video!, fill: true)
+                  : Center(child: Icon(Icons.description, size: 56, color: accent)),
+            ),
+          ]),
+        ),
       );
 }
 
@@ -438,66 +453,82 @@ class _HomePageState extends State<HomePage> {
               final daily = pickDaily(all);
               return RefreshIndicator(
                 onRefresh: refresh,
-                child: ListView(padding: const EdgeInsets.all(16), children: [
-                  FlashTile(
-                    radius: 20,
-                    onTap: () => Navigator.push(c, MaterialPageRoute(builder: (_) => FichePage(daily))),
-                    builder: (fg, accent) => ListTile(
-                      leading: Icon(Icons.bolt, color: accent, size: 32),
-                      title: Text('Fiche du jour', style: TextStyle(color: fg, fontWeight: FontWeight.bold)),
-                      subtitle: Text(daily.title, style: TextStyle(color: fg)),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  ValueListenableBuilder<Set<String>>(
-                    valueListenable: Prefs.favorites,
-                    builder: (_, favs, __) {
-                      final fl = all.where((f) => favs.contains(f.path)).toList();
-                      if (fl.isEmpty) return const SizedBox.shrink();
-                      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        const Padding(
-                          padding: EdgeInsets.only(left: 4, bottom: 10),
-                          child: Text('Favoris', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
-                        ),
-                        ...fl.map((f) => Padding(
-                              padding: const EdgeInsets.only(bottom: 12),
-                              child: FlashTile(
-                                radius: 20,
-                                onTap: () => Navigator.push(c, MaterialPageRoute(builder: (_) => FichePage(f))),
-                                builder: (fg, accent) => ListTile(
-                                  leading: Icon(Icons.star, color: accent),
-                                  title: Text(f.title, style: TextStyle(color: fg, fontWeight: FontWeight.w600)),
-                                ),
-                              ),
-                            )),
-                        const SizedBox(height: 4),
-                      ]);
-                    },
-                  ),
-                  const Padding(
-                    padding: EdgeInsets.only(left: 4, bottom: 10),
-                    child: Text('Fiches', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
-                  ),
-                  ...all.map((f) => Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: FicheCard(
-                          f,
-                          onTap: () => Navigator.push(c, MaterialPageRoute(builder: (_) => FichePage(f))),
-                        ),
-                      )),
-                  FutureBuilder<PackageInfo>(
-                    future: PackageInfo.fromPlatform(),
-                    builder: (_, v) => Padding(
-                      padding: const EdgeInsets.only(top: 16),
-                      child: Center(
-                        child: Text(
-                          v.hasData ? 'Version ${v.data!.version}${v.data!.buildNumber.isEmpty ? '' : ' (build ${v.data!.buildNumber})'}' : '',
-                          style: const TextStyle(color: Colors.white38, fontSize: 12),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 1000),
+                    child: ListView(padding: const EdgeInsets.all(16), children: [
+                      FlashTile(
+                        radius: 20,
+                        onTap: () => Navigator.push(c, MaterialPageRoute(builder: (_) => FichePage(daily))),
+                        builder: (fg, accent) => ListTile(
+                          leading: Icon(Icons.bolt, color: accent, size: 32),
+                          title: Text('Fiche du jour', style: TextStyle(color: fg, fontWeight: FontWeight.bold)),
+                          subtitle: Text(daily.title, style: TextStyle(color: fg)),
                         ),
                       ),
-                    ),
+                      const SizedBox(height: 16),
+                      ValueListenableBuilder<Set<String>>(
+                        valueListenable: Prefs.favorites,
+                        builder: (_, favs, __) {
+                          final fl = all.where((f) => favs.contains(f.path)).toList();
+                          if (fl.isEmpty) return const SizedBox.shrink();
+                          return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            const Padding(
+                              padding: EdgeInsets.only(left: 4, bottom: 10),
+                              child: Text('Favoris', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
+                            ),
+                            ...fl.map((f) => Padding(
+                                  padding: const EdgeInsets.only(bottom: 12),
+                                  child: FlashTile(
+                                    radius: 20,
+                                    onTap: () => Navigator.push(c, MaterialPageRoute(builder: (_) => FichePage(f))),
+                                    builder: (fg, accent) => ListTile(
+                                      leading: Icon(Icons.star, color: accent),
+                                      title: Text(f.title, style: TextStyle(color: fg, fontWeight: FontWeight.w600)),
+                                    ),
+                                  ),
+                                )),
+                            const SizedBox(height: 4),
+                          ]);
+                        },
+                      ),
+                      const Padding(
+                        padding: EdgeInsets.only(left: 4, bottom: 10),
+                        child: Text('Fiches', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
+                      ),
+                      GridView.builder(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                          maxCrossAxisExtent: 240,
+                          mainAxisSpacing: 12,
+                          crossAxisSpacing: 12,
+                          childAspectRatio: 1,
+                        ),
+                        itemCount: all.length,
+                        itemBuilder: (_, i) {
+                          final f = all[i];
+                          return FicheCard(
+                            f,
+                            onTap: () => Navigator.push(c, MaterialPageRoute(builder: (_) => FichePage(f))),
+                          );
+                        },
+                      ),
+                      FutureBuilder<PackageInfo>(
+                        future: PackageInfo.fromPlatform(),
+                        builder: (_, v) => Padding(
+                          padding: const EdgeInsets.only(top: 16),
+                          child: Center(
+                            child: Text(
+                              v.hasData ? 'Version ${v.data!.version}${v.data!.buildNumber.isEmpty ? '' : ' (build ${v.data!.buildNumber})'}' : '',
+                              style: const TextStyle(color: Colors.white38, fontSize: 12),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ]),
                   ),
-                ]),
+                ),
               );
             },
           ),
@@ -601,7 +632,12 @@ class FichePage extends StatelessWidget {
     }
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: parts),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 800),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: parts),
+        ),
+      ),
     );
   }
 
