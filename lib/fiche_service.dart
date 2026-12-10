@@ -3,7 +3,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 const owner = 'ntc30';
-const repo = 'fiches-reflexes';
+const repo = 'fiches-reflexes-app';
 const branch = 'main';
 
 class Fiche {
