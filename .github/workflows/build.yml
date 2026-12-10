@@ -19,6 +19,11 @@ jobs:
           channel: stable
       - run: flutter create --platforms=android --org fr.fiches --project-name fiches_reflexes .
       - run: sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <application#' android/app/src/main/AndroidManifest.xml
+      - name: Nom et icone Clic30
+        run: |
+          sed -i 's#android:label="fiches_reflexes"#android:label="Clic30"#' android/app/src/main/AndroidManifest.xml
+          flutter pub add --dev flutter_launcher_icons
+          dart run flutter_launcher_icons -f pwa/launcher_icons_android.yaml
       - name: Cle de signature fixe
         env:
           KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}

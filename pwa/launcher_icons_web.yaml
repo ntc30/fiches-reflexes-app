@@ -1,0 +1,7 @@
+flutter_launcher_icons:
+  image_path: "assets/images/Clic30.png"
+  web:
+    generate: true
+    image_path: "assets/images/Clic30.png"
+    background_color: "#0B1F4B"
+    theme_color: "#0B1F4B"

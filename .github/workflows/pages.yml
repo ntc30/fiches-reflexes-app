@@ -19,6 +19,10 @@ jobs:
         with:
           channel: stable
       - run: flutter create --platforms=web --org fr.fiches --project-name fiches_reflexes .
+      - name: Icones Clic30
+        run: |
+          flutter pub add --dev flutter_launcher_icons
+          dart run flutter_launcher_icons -f pwa/launcher_icons_web.yaml
       - name: PWA Clic30 (manifest + invitation a installer)
         run: |
           cp pwa/install.js web/install.js
