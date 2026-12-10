@@ -12,7 +12,7 @@ import 'phone_links.dart';
 const navy = Color(0xFF0B1F4B);
 const sky = Color(0xFF4DA3FF);
 const appTitle = 'Clic30';
-const logoBackground = 'assets/images/logo_MPF.jpg';
+const logoBackground = 'assets/images/logo_MPF.png';
 
 class Prefs {
   static final favorites = ValueNotifier<Set<String>>({});
