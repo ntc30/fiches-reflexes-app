@@ -51,6 +51,19 @@ void main() {
       expect(prompt, contains('"correctIndex"'));
     });
 
+    test('builds modify prompt preserving existing slug and markdown', () {
+      final prompt = buildAiModifyPrompt(
+        existingSlug: 'Harcelement',
+        existingTitle: 'Harcèlement',
+        existingMarkdown: '# 🛑 Harcèlement\nContenu initial.',
+        existingQuiz: null,
+        changeRequest: 'Ajoute le numéro 3020',
+      );
+      expect(prompt, contains('Harcelement'));
+      expect(prompt, contains('Ajoute le numéro 3020'));
+      expect(prompt, contains('Contenu initial.'));
+    });
+
     test('parses valid fenced JSON response', () {
       const raw = '''
 Voici la fiche demandée :

@@ -34,8 +34,7 @@ class GitHubAdminService {
     final saved = prefs.getString(_tokenKey);
     if (saved == null || saved.isEmpty) return false;
     try {
-      final ok = await signIn(saved, rememberOnDevice: true);
-      return ok;
+      return await signIn(saved, rememberOnDevice: true);
     } catch (_) {
       return false;
     }
@@ -156,7 +155,6 @@ class GitHubAdminService {
     Uint8List? videoBytes,
     String? videoUploadName,
   }) async {
-    // 1. Optional video upload (kept ≤ 20 MB to avoid browser memory issues)
     if (videoBytes != null && videoBytes.isNotEmpty) {
       final name = (videoUploadName ?? payload.videoFilename).trim();
       if (name.isNotEmpty) {
@@ -173,14 +171,12 @@ class GitHubAdminService {
       }
     }
 
-    // 2. Markdown fiche
     await _putFileBytes(
       path: payload.fichePath,
       bytes: Uint8List.fromList(utf8.encode('${payload.markdown.trim()}\n')),
       commitMessage: 'feat(fiche): ajout ${payload.title}',
     );
 
-    // 3. Linked quiz JSON
     final quizPretty =
         const JsonEncoder.withIndent('  ').convert(payload.quiz.toJson());
     await _putFileBytes(
@@ -190,6 +186,55 @@ class GitHubAdminService {
     );
 
     registerDynamicQuiz(payload.quiz);
+    FicheService.clearMemoryCache();
+  }
+
+  static Future<void> updateExistingFiche({
+    required Fiche fiche,
+    required String markdown,
+    FicheQuiz? quiz,
+  }) async {
+    await _putFileBytes(
+      path: fiche.path,
+      bytes: Uint8List.fromList(utf8.encode('${markdown.trim()}\n')),
+      commitMessage: 'chore(fiche): mise à jour ${fiche.title}',
+    );
+    if (quiz != null) {
+      final quizPretty =
+          const JsonEncoder.withIndent('  ').convert(quiz.toJson());
+      await _putFileBytes(
+        path: 'data/quizzes/${quiz.id}.json',
+        bytes: Uint8List.fromList(utf8.encode('$quizPretty\n')),
+        commitMessage: 'chore(quiz): mise à jour quiz ${quiz.title}',
+      );
+      registerDynamicQuiz(quiz);
+    }
+    FicheService.clearMemoryCache();
+  }
+
+  static Future<void> deleteFiche(Fiche fiche) async {
+    final pat = _sessionToken;
+    if (pat == null || pat.isEmpty) {
+      throw Exception('Session administrateur non authentifiée.');
+    }
+    final sha = await _getExistingSha(fiche.path, pat);
+    if (sha == null) {
+      throw Exception('Fiche introuvable sur GitHub (${fiche.path}).');
+    }
+    final res = await http
+        .delete(
+          Uri.parse('https://api.github.com/repos/$owner/$repo/contents/${fiche.path}'),
+          headers: _headers(pat),
+          body: jsonEncode({
+            'message': 'chore(fiche): suppression ${fiche.title}',
+            'branch': branch,
+            'sha': sha,
+          }),
+        )
+        .timeout(const Duration(seconds: 20));
+    if (res.statusCode != 200) {
+      throw Exception('Échec suppression sur GitHub (HTTP ${res.statusCode}).');
+    }
     FicheService.clearMemoryCache();
   }
 }

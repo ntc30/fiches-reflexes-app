@@ -113,6 +113,61 @@ ${rawSourceText.trim()}
 ''';
 }
 
+/// Builds a copy-paste-ready prompt asking an external LLM to update an
+/// existing Clic30 fiche (and its quiz) according to [changeRequest].
+String buildAiModifyPrompt({
+  required String existingSlug,
+  required String existingTitle,
+  required String existingMarkdown,
+  required FicheQuiz? existingQuiz,
+  required String changeRequest,
+}) {
+  final quizJson = existingQuiz == null
+      ? jsonEncode({
+          'id': existingSlug.toLowerCase(),
+          'title': existingTitle,
+          'keyword': existingSlug.toLowerCase().split('-').first,
+          'questions': [
+            {
+              'question': 'Question 1 ?',
+              'options': ['Choix A', 'Choix B', 'Choix C'],
+              'correctIndex': 0,
+              'explanation': 'Explication courte.',
+            }
+          ],
+        })
+      : const JsonEncoder.withIndent('  ').convert(existingQuiz.toJson());
+
+  return '''
+Tu es un expert en prévention jeunesse (Gendarmerie nationale / MPF30).
+Modifie la fiche Clic30 existante ci-dessous en appliquant UNIQUEMENT la demande de modification indiquée.
+Conserve le même `slug` ("$existingSlug"), la structure Markdown compatible onglets (Essentiel / Victime / Témoin / Agir / Aide), les emojis, les tableaux et le ton adapté aux jeunes.
+
+DEMANDE DE MODIFICATION :
+"""
+${changeRequest.trim()}
+"""
+
+Réponds UNIQUEMENT avec un objet JSON valide respectant ce format :
+```json
+{
+  "version": 1,
+  "slug": "$existingSlug",
+  "title": "$existingTitle",
+  "subtitle": "2 à 4 mots max",
+  "videoFilename": "",
+  "markdown": "<markdown complet mis à jour>",
+  "quiz": $quizJson
+}
+```
+
+MARKDOWN ACTUEL DE LA FICHE :
+"""
+${existingMarkdown.trim()}
+"""
+''';
+}
+
 String _stripJsonFences(String raw) {
   var s = raw.trim();
   final fenceMatch = RegExp(r'```(?:json)?\s*([\s\S]*?)```', caseSensitive: false).firstMatch(s);

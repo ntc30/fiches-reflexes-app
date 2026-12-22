@@ -11,6 +11,7 @@ import '../fiche_service.dart';
 import '../prefs.dart';
 import '../stats_service.dart';
 import '../theme.dart';
+import '../widgets/admin_edit_tab.dart';
 import '../widgets/app_background.dart';
 
 class AdminPage extends StatefulWidget {
@@ -225,7 +226,7 @@ class _AdminPageState extends State<AdminPage> {
           }
 
           return DefaultTabController(
-            length: 3,
+            length: 4,
             child: Scaffold(
               appBar: AppBar(
                 backgroundColor: p.appBarBg,
@@ -242,12 +243,15 @@ class _AdminPageState extends State<AdminPage> {
                   ),
                 ],
                 bottom: TabBar(
+                  isScrollable: true,
+                  tabAlignment: TabAlignment.center,
                   labelColor: p.accent,
                   unselectedLabelColor: p.muted,
                   indicatorColor: p.accent,
                   tabs: const [
                     Tab(icon: Icon(Icons.campaign), text: 'À la une'),
                     Tab(icon: Icon(Icons.bar_chart), text: 'Stats'),
+                    Tab(icon: Icon(Icons.edit_note), text: 'Modifier'),
                     Tab(icon: Icon(Icons.add_circle_outline), text: 'Ajouter'),
                   ],
                 ),
@@ -258,6 +262,7 @@ class _AdminPageState extends State<AdminPage> {
                   children: [
                     _FeaturedTab(fiches: widget.fiches, palette: p),
                     _StatsTab(fiches: widget.fiches, palette: p),
+                    AdminEditTab(fiches: widget.fiches, palette: p),
                     _AddFicheTab(palette: p),
                   ],
                 ),
