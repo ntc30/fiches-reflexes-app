@@ -1,0 +1,37 @@
+{
+  "id": "prostitution",
+  "title": "Prostitution",
+  "keyword": "prostitut",
+  "questions": [
+    {
+      "question": "Y a-t-il exploitation sexuelle seulement s’il y a de l’argent en jeu ?",
+      "options": [
+        "Oui, sans argent ce n’est pas grave",
+        "Non, un cadeau, un repas, un vêtement ou un service compte aussi comme contrepartie",
+        "Seulement si la somme dépasse 100 €"
+      ],
+      "correctIndex": 1,
+      "explanation": "Tout acte de nature sexuelle en échange d’un avantage matériel, d’un cadeau ou d’un service est une exploitation sexuelle."
+    },
+    {
+      "question": "Quel signe doit immédiatement alerter sur les réseaux sociaux ?",
+      "options": [
+        "Un camarade qui demande les devoirs",
+        "Un inconnu qui multiplie les compliments, offre des cadeaux et demande le secret",
+        "Un compte officiel d’information jeunesse"
+      ],
+      "correctIndex": 1,
+      "explanation": "La flatterie rapide, les cadeaux et la demande de secret sont des pièges classiques d’emprise."
+    },
+    {
+      "question": "Où échanger en ligne avec un policier ou un gendarme en cas de doute ?",
+      "options": [
+        "Sur la plateforme Ma Sécurité",
+        "Sur un groupe public des réseaux sociaux",
+        "En envoyant un message privé à l’inconnu"
+      ],
+      "correctIndex": 0,
+      "explanation": "Ma Sécurité (et le 119) permettent d’obtenir de l’aide confidentiellement et rapidement."
+    }
+  ]
+}
