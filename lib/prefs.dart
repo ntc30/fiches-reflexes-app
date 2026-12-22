@@ -9,7 +9,7 @@ class Prefs {
   static final favorites = ValueNotifier<Set<String>>({});
   static final textScale = ValueNotifier<double>(1.0);
   static final contrast = ValueNotifier<bool>(false);
-  static final themeStyle = ValueNotifier<AppThemeStyle>(AppThemeStyle.dark);
+  static final themeStyle = ValueNotifier<AppThemeStyle>(AppThemeStyle.light);
   static final winterMode = ValueNotifier<bool>(_isWinterSeason(DateTime.now()));
   static final revision = ValueNotifier<int>(0);
 
@@ -28,10 +28,10 @@ class Prefs {
     contrast.value = p.getBool('contrast') ?? false;
 
     final savedStyle = p.getString('theme_style');
-    if (savedStyle == 'light') {
-      themeStyle.value = AppThemeStyle.light;
-    } else {
+    if (savedStyle == 'dark') {
       themeStyle.value = AppThemeStyle.dark;
+    } else {
+      themeStyle.value = AppThemeStyle.light;
     }
 
     if (p.containsKey('winter_mode')) {
