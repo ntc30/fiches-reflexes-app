@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 import 'fiche_service.dart';
 
 class QuizQuestion {
@@ -12,6 +15,20 @@ class QuizQuestion {
     required this.correctIndex,
     required this.explanation,
   });
+
+  factory QuizQuestion.fromJson(Map<String, dynamic> j) => QuizQuestion(
+        question: (j['question'] as String).trim(),
+        options: (j['options'] as List).map((e) => e.toString().trim()).toList(),
+        correctIndex: (j['correctIndex'] as num).toInt(),
+        explanation: (j['explanation'] as String).trim(),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'question': question,
+        'options': options,
+        'correctIndex': correctIndex,
+        'explanation': explanation,
+      };
 }
 
 class FicheQuiz {
@@ -26,9 +43,26 @@ class FicheQuiz {
     required this.keyword,
     required this.questions,
   });
+
+  factory FicheQuiz.fromJson(Map<String, dynamic> j) => FicheQuiz(
+        id: (j['id'] as String).trim(),
+        title: (j['title'] as String).trim(),
+        keyword: (j['keyword'] as String).trim(),
+        questions: (j['questions'] as List)
+            .cast<Map<String, dynamic>>()
+            .map(QuizQuestion.fromJson)
+            .toList(),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'title': title,
+        'keyword': keyword,
+        'questions': questions.map((q) => q.toJson()).toList(),
+      };
 }
 
-const ficheQuizzes = <FicheQuiz>[
+const builtinFicheQuizzes = <FicheQuiz>[
   FicheQuiz(
     id: 'addictions',
     title: 'Addictions',
@@ -219,16 +253,90 @@ const ficheQuizzes = <FicheQuiz>[
   ),
 ];
 
+/// Dynamic quizzes loaded from `data/quizzes/*.json` merged with built-ins.
+final Map<String, FicheQuiz> _dynamicQuizzes = {};
+
+List<FicheQuiz> get ficheQuizzes {
+  final byId = <String, FicheQuiz>{
+    for (final q in builtinFicheQuizzes) q.id: q,
+    ..._dynamicQuizzes,
+  };
+  return byId.values.toList();
+}
+
+void registerDynamicQuiz(FicheQuiz quiz) {
+  _dynamicQuizzes[quiz.id] = quiz;
+}
+
+/// Fetches any extra quizzes committed to `data/quizzes/*.json` on GitHub so
+/// newly added fiches get live quizzes without recompiling the app.
+Future<void> loadDynamicQuizzes({bool forceRefresh = false}) async {
+  final prefs = await SharedPreferences.getInstance();
+  const cacheKey = 'dynamic_quizzes_cache';
+  const tsKey = 'dynamic_quizzes_ts';
+
+  if (!forceRefresh) {
+    final cached = prefs.getString(cacheKey);
+    if (cached != null) {
+      try {
+        final list = (jsonDecode(cached) as List).cast<Map<String, dynamic>>();
+        for (final j in list) {
+          final q = FicheQuiz.fromJson(j);
+          _dynamicQuizzes[q.id] = q;
+        }
+      } catch (_) {}
+    }
+    final ts = prefs.getInt(tsKey) ?? 0;
+    if (DateTime.now().millisecondsSinceEpoch - ts <
+        const Duration(minutes: 15).inMilliseconds) {
+      return;
+    }
+  }
+
+  try {
+    final r = await http
+        .get(Uri.parse('https://api.github.com/repos/$owner/$repo/contents/data/quizzes?ref=$branch'))
+        .timeout(const Duration(seconds: 8));
+    if (r.statusCode == 404) {
+      await prefs.setInt(tsKey, DateTime.now().millisecondsSinceEpoch);
+      return;
+    }
+    if (r.statusCode != 200) return;
+    final items = (jsonDecode(r.body) as List).cast<Map<String, dynamic>>();
+    final loaded = <FicheQuiz>[];
+    for (final item in items) {
+      final path = item['path'] as String?;
+      if (path == null || !path.endsWith('.json')) continue;
+      final res = await http
+          .get(Uri.parse(rawUrlForPath(path)))
+          .timeout(const Duration(seconds: 8));
+      if (res.statusCode != 200) continue;
+      final q = FicheQuiz.fromJson(
+        jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>,
+      );
+      _dynamicQuizzes[q.id] = q;
+      loaded.add(q);
+    }
+    await prefs.setString(
+      cacheKey,
+      jsonEncode(loaded.map((q) => q.toJson()).toList()),
+    );
+    await prefs.setInt(tsKey, DateTime.now().millisecondsSinceEpoch);
+  } catch (_) {}
+}
+
 FicheQuiz? quizForFiche(Fiche f) {
   final key = foldText('${f.stem} ${f.title}');
   for (final q in ficheQuizzes) {
-    if (key.contains(q.keyword)) return q;
+    final kw = foldText(q.keyword);
+    if (kw.isNotEmpty && key.contains(kw)) return q;
   }
   return null;
 }
 
 FicheQuiz pickDailyQuiz({DateTime? now}) {
+  final list = ficheQuizzes;
   final n = now ?? DateTime.now();
-  final idx = (n.year * 372 + n.month * 31 + n.day) % ficheQuizzes.length;
-  return ficheQuizzes[idx];
+  final idx = (n.year * 372 + n.month * 31 + n.day) % list.length;
+  return list[idx];
 }

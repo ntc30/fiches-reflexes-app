@@ -7,6 +7,7 @@ import '../fiche_sections.dart';
 import '../fiche_service.dart';
 import '../phone_links.dart';
 import '../prefs.dart';
+import '../stats_service.dart';
 import '../theme.dart';
 import '../tts_service.dart';
 import '../widgets/app_background.dart';
@@ -31,6 +32,12 @@ class _FichePageState extends State<FichePage> {
     FicheService.loadContent(widget.fiche),
     FicheService.loadDate(widget.fiche),
   ]);
+
+  @override
+  void initState() {
+    super.initState();
+    StatsService.recordFicheView(widget.fiche.path);
+  }
 
   @override
   void dispose() {
@@ -253,6 +260,7 @@ class _FichePageState extends State<FichePage> {
       return;
     }
     final ok = await _tts.speakMarkdown(tab.markdown);
+    if (ok) StatsService.recordTtsPlay();
     if (!ok && c.mounted) {
       ScaffoldMessenger.of(c).showSnackBar(
         const SnackBar(

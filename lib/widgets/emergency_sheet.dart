@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../emergency_numbers.dart';
+import '../stats_service.dart';
 import '../theme.dart';
 
 Future<void> openContactUri(BuildContext context, EmergencyContact contact) async {
@@ -23,6 +24,7 @@ Future<void> openContactUri(BuildContext context, EmergencyContact contact) asyn
 }
 
 void showEmergencySheet(BuildContext context, {required ClicPalette palette}) {
+  StatsService.recordEmergencyOpen();
   final p = palette;
   showModalBottomSheet<void>(
     context: context,

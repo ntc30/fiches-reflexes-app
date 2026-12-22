@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import '../branding.dart';
+import '../featured_service.dart';
 import '../fiche_service.dart';
 import '../prefs.dart';
 import '../quiz_data.dart';
@@ -8,6 +9,8 @@ import '../widgets/app_background.dart';
 import '../widgets/bottom_nav_bar.dart';
 import '../widgets/emergency_sheet.dart';
 import '../widgets/fiche_card.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'admin_page.dart';
 import 'fiche_page.dart';
 import 'quiz_hub_page.dart';
 
@@ -130,6 +133,7 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   late Future<List<Fiche>> _future = _loadAndPreload(forceRefresh: false);
+  FeaturedItem? _featured;
 
   Future<List<Fiche>> _loadAndPreload({required bool forceRefresh}) async {
     final list = await FicheService.loadAllFiches(forceRefresh: forceRefresh);
@@ -141,9 +145,51 @@ class _HomePageState extends State<HomePage> {
     List<Fiche> list, {
     required bool forceRefresh,
   }) async {
-    await FicheService.loadAll(list, forceRefresh: forceRefresh);
+    await Future.wait([
+      FicheService.loadAll(list, forceRefresh: forceRefresh),
+      loadDynamicQuizzes(forceRefresh: forceRefresh),
+      FeaturedService.load(forceRefresh: forceRefresh).then((item) {
+        _featured = item;
+      }),
+    ]);
     if (!mounted) return;
     setState(() {});
+  }
+
+  Future<void> _openAdmin() async {
+    List<Fiche> list = const [];
+    try {
+      list = await _future;
+    } catch (_) {}
+    if (!mounted) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => AdminPage(fiches: list)),
+    );
+    if (!mounted) return;
+    // Reload featured banner & list after returning from Admin
+    _refresh();
+  }
+
+  Future<void> _openFeatured(BuildContext c, FeaturedItem item, List<Fiche> all) async {
+    if (item.type == FeaturedType.fiche && item.fichePath != null) {
+      final target = all.where((f) => f.path == item.fichePath).firstOrNull ??
+          Fiche(item.fichePath!, cachedTitle: item.title);
+      Navigator.push(c, MaterialPageRoute(builder: (_) => FichePage(target)));
+      return;
+    }
+    if (item.url != null) {
+      final uri = Uri.tryParse(item.url!);
+      if (uri != null && (uri.scheme == 'https' || uri.scheme == 'http')) {
+        try {
+          await launchUrl(
+            uri,
+            mode: LaunchMode.externalApplication,
+            webOnlyWindowName: '_blank',
+          );
+        } catch (_) {}
+      }
+    }
   }
 
   Future<void> _refresh() async {
@@ -189,7 +235,10 @@ class _HomePageState extends State<HomePage> {
                 icon: const Icon(Icons.emergency, color: Color(0xFFFF5252)),
                 onPressed: () => showEmergencySheet(context, palette: p),
               ),
-              title: ClicTitle(palette: p),
+              title: GestureDetector(
+                onLongPress: _openAdmin,
+                child: ClicTitle(palette: p),
+              ),
               actions: [
                 IconButton(
                   tooltip: 'Rechercher',
@@ -276,6 +325,74 @@ class _HomePageState extends State<HomePage> {
                               ),
                             ),
                             const SizedBox(height: 12),
+
+                            // Featured fiche or info banner (controlled by MPF30 team)
+                            if (_featured != null && _featured!.enabled) ...[
+                              FlashTile(
+                                radius: 18,
+                                palette: p,
+                                borderColor: p.accent,
+                                onTap: () => _openFeatured(c, _featured!, all),
+                                builder: (fg, accent) => Padding(
+                                  padding: const EdgeInsets.all(14),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Row(children: [
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                            vertical: 3,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: accent,
+                                            borderRadius: BorderRadius.circular(999),
+                                          ),
+                                          child: Text(
+                                            _featured!.badge,
+                                            style: TextStyle(
+                                              color: p.onAccent,
+                                              fontSize: 10.5,
+                                              fontWeight: FontWeight.w900,
+                                              letterSpacing: 0.6,
+                                            ),
+                                          ),
+                                        ),
+                                        const Spacer(),
+                                        Icon(
+                                          _featured!.type == FeaturedType.info
+                                              ? Icons.campaign
+                                              : Icons.arrow_forward,
+                                          size: 18,
+                                          color: accent,
+                                        ),
+                                      ]),
+                                      const SizedBox(height: 8),
+                                      Text(
+                                        _featured!.title,
+                                        style: TextStyle(
+                                          color: fg,
+                                          fontSize: 17,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                      if (_featured!.note.isNotEmpty) ...[
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          _featured!.note,
+                                          style: TextStyle(
+                                            color: p.muted,
+                                            fontSize: 13.5,
+                                            height: 1.35,
+                                          ),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                            ],
 
                             // Fiche du jour
                             FlashTile(
@@ -462,13 +579,16 @@ class _HomePageState extends State<HomePage> {
                               builder: (_, v) => Padding(
                                 padding: const EdgeInsets.only(top: 16),
                                 child: Center(
-                                  child: Text(
-                                    v.hasData
-                                        ? 'Version ${v.data!.version}${v.data!.buildNumber.isEmpty ? '' : ' (build ${v.data!.buildNumber})'}'
-                                        : '',
-                                    style: TextStyle(
-                                      color: p.muted,
-                                      fontSize: 12,
+                                  child: GestureDetector(
+                                    onLongPress: _openAdmin,
+                                    child: Text(
+                                      v.hasData
+                                          ? 'Version ${v.data!.version}${v.data!.buildNumber.isEmpty ? '' : ' (build ${v.data!.buildNumber})'}'
+                                          : '',
+                                      style: TextStyle(
+                                        color: p.muted,
+                                        fontSize: 12,
+                                      ),
                                     ),
                                   ),
                                 ),

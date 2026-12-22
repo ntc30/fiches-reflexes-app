@@ -2,35 +2,33 @@
 
 Application Flutter **Clic30** (*Prévention jeunesse • Gendarmerie nationale • MPF30*).
 
+## Nouveautés v1.4
+
+- **Fiche ou Information « À la une »** : bandeau piloté par `data/featured.json` (fiche existante ou message d'information/lien externe).
+- **Espace Administration équipe MPF30 (caché & sécurisé)** :
+  - **Accès discret** : **appui long sur le titre `Clic30`** ou sur le **numéro de version** en bas de l'accueil.
+  - **Sécurité** : aucun mot de passe stocké dans le dépôt public. Connexion via un **GitHub Fine-grained PAT** limité à `ntc30/fiches-reflexes-app` (*Contents : Read and write*). Session en mémoire par défaut (case *Mémoriser sur cet appareil* décochée).
+  - **Onglet « À la une »** : choisir la fiche mise en avant ou publier un message d'information.
+  - **Onglet « Stats »** : téléchargements APK réels (GitHub Releases) + statistiques de consultation anonymes conformes RGPD (vues par fiche, quiz, TTS, urgences) avec export JSON.
+  - **Onglet « Ajouter » (ODT + Prompt IA + JSON)** :
+    1. Import d'un fichier `.odt` / `.txt` / `.md` (extraction côté client) + nom de la vidéo `.mp4` (upload direct possible ≤ 20 Mo).
+    2. Génération et copie automatique du prompt IA basé sur le modèle [`data/ai_fiche_schema.json`](data/ai_fiche_schema.json).
+    3. Import/collage de la réponse JSON de votre IA personnelle, validation stricte et prévisualisation des onglets + quiz.
+    4. Publication en 1 clic sur GitHub (`fiches/<Slug>.md` + `data/quizzes/<id>.json` chargés dynamiquement sans recompiler l'application).
+
 ## Nouveautés v1.3
 
-- **Thèmes Clair (B) & Sombre (D)** : bascule rapide depuis le bouton **Thème** de la barre du bas.
-- **Thème Hiver ❄️** : teinte givrée et légères chutes de neige désactivables à tout moment (activé automatiquement en décembre–février si non personnalisé).
-- **Onglets intelligents dans les fiches** : découpage automatique (`Essentiel`, `Victime`, `Témoin`, `Agir`, `Aide`, `Quiz`).
-- **Quiz réflexes** : 5 quiz de 3 questions (1 par fiche) + *Quiz réflexe du jour*.
-- **Mode lecture vocale (TTS)** : bouton *Écouter la fiche* en français (`fr-FR`) qui lit l'onglet affiché.
-
-## Structure du projet
-
-- `lib/main.dart` : point d'entrée de l'application
-- `lib/theme.dart` : palettes Clair (B), Sombre (D), Hiver et Contraste élevé
-- `lib/prefs.dart` : préférences persistées (favoris, thème, hiver, contraste, taille de texte)
-- `lib/pages/` : écrans principaux (`home_page.dart`, `fiche_page.dart`, `quiz_hub_page.dart`)
-- `lib/widgets/` : composants UI (`app_background.dart`, `bottom_nav_bar.dart`, `fiche_card.dart`, `video_box.dart`, `emergency_sheet.dart`, `theme_sheet.dart`, `snow_overlay.dart`, `quiz_view.dart`, `markdown_br.dart`)
-- `lib/fiche_service.dart` : chargement des fiches depuis GitHub, cache SHA hors-ligne et extraction des titres/vidéos
-- `lib/fiche_sections.dart` : découpage Markdown en onglets thématiques
-- `lib/quiz_data.dart` : quiz de prévention par thématique
-- `lib/tts_service.dart` : synthèse vocale française et nettoyage Markdown
-- `lib/phone_links.dart` : liens `tel:` et `mailto:` automatiques
-- `lib/emergency_numbers.dart` : annuaire des numéros d'urgence et d'aide en 1 tap
-- `fiches/` : fiches Markdown (`.md`), vidéos (`fiches/videos/`) et miniatures optionnelles (`fiches/images/`)
-- `pwa/` : ressources PWA, icône source (`Clic30.png`) et configurations `flutter_launcher_icons`
+- **Thèmes Clair (B) & Sombre (D)** + **Thème Hiver ❄️** (chutes de neige légères désactivables).
+- **Barre de navigation basse** (*Accueil*, *Quiz*, *Urgences*, bouton *Thème* dynamique).
+- **5 quiz réflexes** (3 questions par fiche) + *Quiz réflexe du jour*.
+- **Onglets intelligents** dans les fiches (`Essentiel`, `Victime`, `Témoin`, `Agir`, `Aide`, `Quiz`).
+- **Lecture vocale (TTS)** en français (`flutter_tts`).
 
 ## Développement local
 
 ```bash
 flutter pub get
-flutter analyze
+flutter analyze --no-fatal-infos
 flutter test
 flutter run
 ```

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../quiz_data.dart';
+import '../stats_service.dart';
 import '../theme.dart';
 import 'emergency_sheet.dart';
 
@@ -37,6 +38,11 @@ class _QuizViewState extends State<QuizView> {
   void _next() {
     if (_index + 1 >= widget.quiz.questions.length) {
       setState(() => _finished = true);
+      StatsService.recordQuizCompletion(
+        quizId: widget.quiz.id,
+        score: _score,
+        total: widget.quiz.questions.length,
+      );
       widget.onCompleted?.call();
       return;
     }

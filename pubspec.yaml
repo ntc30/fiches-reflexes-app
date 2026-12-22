@@ -1,7 +1,7 @@
 name: fiches_reflexes
 description: Fiches reflexes Clic30
 publish_to: 'none'
-version: 1.3.0+1
+version: 1.4.0+1
 
 environment:
   sdk: '>=3.0.0 <4.0.0'
@@ -18,6 +18,8 @@ dependencies:
   cached_network_image: ^3.4.1
   video_player: ^2.9.0
   flutter_tts: ^4.2.5
+  archive: ^4.7.1
+  file_picker: ^11.0.3
 
 dev_dependencies:
   flutter_test:
