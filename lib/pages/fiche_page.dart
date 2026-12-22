@@ -5,6 +5,7 @@ import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../fiche_sections.dart';
 import '../fiche_service.dart';
+import '../pdf_export.dart';
 import '../phone_links.dart';
 import '../prefs.dart';
 import '../stats_service.dart';
@@ -270,13 +271,97 @@ class _FichePageState extends State<FichePage> {
     }
   }
 
-  Future<void> _copyShareLink(BuildContext context, String title) async {
-    final shareText = 'Fiche réflexe Clic30 — $title\n${widget.fiche.githubPageUrl}';
-    await Clipboard.setData(ClipboardData(text: shareText));
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Lien de la fiche copié dans le presse-papiers.'),
+  Future<void> _showShareSheet(
+    BuildContext context, {
+    required String title,
+    required String? markdown,
+    required String? updatedDate,
+    required ClicPalette p,
+  }) async {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: p.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+        side: BorderSide(color: p.border),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Partager « $title »',
+                style: TextStyle(
+                  color: p.text,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 12),
+              if (markdown != null)
+                ListTile(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    side: BorderSide(color: p.border),
+                  ),
+                  tileColor: p.surfaceAlt,
+                  leading: Icon(Icons.picture_as_pdf, color: const Color(0xFFDC2626)),
+                  title: Text(
+                    'Télécharger / partager en PDF',
+                    style: TextStyle(color: p.text, fontWeight: FontWeight.w700),
+                  ),
+                  subtitle: Text(
+                    'Fiche complète prête à imprimer ou envoyer',
+                    style: TextStyle(color: p.muted, fontSize: 12),
+                  ),
+                  onTap: () async {
+                    Navigator.pop(ctx);
+                    try {
+                      await shareOrDownloadFichePdf(
+                        fiche: widget.fiche,
+                        title: title,
+                        markdown: markdown,
+                        updatedDate: updatedDate,
+                      );
+                    } catch (e) {
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('Impossible de générer le PDF : $e')),
+                      );
+                    }
+                  },
+                ),
+              const SizedBox(height: 8),
+              ListTile(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  side: BorderSide(color: p.border),
+                ),
+                tileColor: p.surfaceAlt,
+                leading: Icon(Icons.link, color: p.accent),
+                title: Text(
+                  'Copier le lien de la fiche',
+                  style: TextStyle(color: p.text, fontWeight: FontWeight.w700),
+                ),
+                onTap: () async {
+                  Navigator.pop(ctx);
+                  final shareText =
+                      'Fiche réflexe Clic30 — $title\n${widget.fiche.githubPageUrl}';
+                  await Clipboard.setData(ClipboardData(text: shareText));
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Lien de la fiche copié dans le presse-papiers.'),
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -468,9 +553,17 @@ class _FichePageState extends State<FichePage> {
                       ),
                     ),
                     IconButton(
-                      tooltip: 'Partager',
+                      tooltip: 'Partager / PDF',
                       icon: const Icon(Icons.share),
-                      onPressed: () => _copyShareLink(c, displayTitle),
+                      onPressed: () => _showShareSheet(
+                        c,
+                        title: displayTitle,
+                        markdown: rawBody,
+                        updatedDate: (s.hasData && s.data != null && s.data!.length > 1)
+                            ? s.data![1]
+                            : null,
+                        p: p,
+                      ),
                     ),
                     ValueListenableBuilder<Set<String>>(
                       valueListenable: Prefs.favorites,
