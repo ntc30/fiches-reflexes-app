@@ -5,13 +5,11 @@ import '../branding.dart';
 import '../featured_service.dart';
 import '../fiche_service.dart';
 import '../prefs.dart';
-import '../pwa_install.dart';
 import '../quiz_data.dart';
 import '../widgets/app_background.dart';
 import '../widgets/bottom_nav_bar.dart';
 import '../widgets/emergency_sheet.dart';
 import '../widgets/fiche_card.dart';
-import '../widgets/install_sheet.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'admin_page.dart';
 import 'fiche_page.dart';
@@ -650,52 +648,6 @@ class _HomePageState extends State<HomePage> {
                                   ),
                                 ),
                               ),
-                            if (isPwaInstallAvailable()) ...[
-                              const SizedBox(height: 16),
-                              FlashTile(
-                                radius: 18,
-                                palette: p,
-                                borderColor: p.accent,
-                                onTap: () => showInstallSheet(c, palette: p),
-                                builder: (fg, accent) => ListTile(
-                                  leading: CircleAvatar(
-                                    backgroundColor: accent.withValues(alpha: 0.16),
-                                    foregroundColor: accent,
-                                    child: const Icon(Icons.install_mobile),
-                                  ),
-                                  title: Text(
-                                    'Installer Clic30 sur mon téléphone',
-                                    style: TextStyle(
-                                      color: fg,
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 14.5,
-                                    ),
-                                  ),
-                                  subtitle: Text(
-                                    'Compatible iPhone & Android — accès rapide en 1 clic',
-                                    style: TextStyle(color: p.muted, fontSize: 12),
-                                  ),
-                                  trailing: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                      vertical: 5,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: accent,
-                                      borderRadius: BorderRadius.circular(999),
-                                    ),
-                                    child: Text(
-                                      'Installer',
-                                      style: TextStyle(
-                                        color: p.onAccent,
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w800,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
                             FutureBuilder<PackageInfo>(
                               future: PackageInfo.fromPlatform(),
                               builder: (_, v) => Padding(
