@@ -1,0 +1,37 @@
+{
+  "id": "recrutement-gendarmerie",
+  "title": "Fiche Recrutement",
+  "keyword": "recrutement",
+  "questions": [
+    {
+      "question": "Quel diplôme est exigé pour devenir Gendarme adjoint volontaire sur le terrain (GAV APJA) ?",
+      "options": [
+        "Le BAC obligatoire",
+        "Aucun diplôme exigé",
+        "Un Master II"
+      ],
+      "correctIndex": 1,
+      "explanation": "Aucun diplôme n'est exigé pour devenir GAV APJA : le recrutement se fait de manière permanente, sur sélection, entre 17 et 26 ans."
+    },
+    {
+      "question": "Quelle unité assure la sécurité de la Présidence de la République et des grands palais nationaux ?",
+      "options": [
+        "La Garde républicaine",
+        "La gendarmerie départementale",
+        "La gendarmerie mobile"
+      ],
+      "correctIndex": 0,
+      "explanation": "La Garde républicaine protège la Présidence de la République, les grands palais nationaux et les hautes autorités de l'État, et assure les services d'honneur."
+    },
+    {
+      "question": "Quelles sont les deux grandes carrières proposées par la Gendarmerie nationale ?",
+      "options": [
+        "Sportive et médicale",
+        "Routière et maritime",
+        "Opérationnelle (terrain) et technique/administrative"
+      ],
+      "correctIndex": 2,
+      "explanation": "Tu peux choisir entre la carrière opérationnelle sur le terrain ou la carrière technique et administrative (RH, finances, logistique, mécanique, etc.)."
+    }
+  ]
+}
