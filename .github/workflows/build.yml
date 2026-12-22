@@ -17,12 +17,14 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test
       - run: flutter create --platforms=android --org fr.fiches --project-name fiches_reflexes .
       - run: sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <application#' android/app/src/main/AndroidManifest.xml
       - name: Nom et icone Clic30
         run: |
           sed -i 's#android:label="fiches_reflexes"#android:label="Clic30"#' android/app/src/main/AndroidManifest.xml
-          flutter pub add --dev flutter_launcher_icons
           dart run flutter_launcher_icons -f pwa/launcher_icons_android.yaml
       - name: Cle de signature fixe
         env:
@@ -35,7 +37,6 @@ jobs:
           else
             echo "Secret absent: cle de debug aleatoire"
           fi
-      - run: flutter pub get
       - run: flutter build apk --release --build-number=${{ github.run_number }}
       - run: cp build/app/outputs/flutter-apk/app-release.apk fiches-reflexes.apk
       - uses: actions/upload-artifact@v4

@@ -1,0 +1,9 @@
+{
+  "type": "fiche",
+  "enabled": true,
+  "badge": "À LA UNE",
+  "fichePath": "fiches/Harcelement.md",
+  "title": "Harcèlement & cyberharcèlement",
+  "note": "Le silence protège les harceleurs. Besoin d'aide ? Appelez le 3018 (gratuit, anonyme, 7j/7).",
+  "updatedAt": "2026-12-22"
+}

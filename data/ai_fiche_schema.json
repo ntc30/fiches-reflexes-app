@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Clic30 Fiche + Quiz",
+  "description": "Modèle JSON standard pour générer une nouvelle fiche réflexe Clic30 (MPF30) et son quiz associé.",
+  "type": "object",
+  "required": ["version", "slug", "title", "subtitle", "markdown", "quiz"],
+  "properties": {
+    "version": {
+      "type": "integer",
+      "const": 1
+    },
+    "slug": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9-]+$",
+      "description": "Nom du fichier Markdown sans .md (ex: Reseaux-Sociaux)."
+    },
+    "title": {
+      "type": "string",
+      "description": "Titre court accentué affiché dans la grille (ex: Réseaux sociaux)."
+    },
+    "subtitle": {
+      "type": "string",
+      "description": "Sous-titre court de la carte (2 à 4 mots, ex: Vie privée & sécurité)."
+    },
+    "videoFilename": {
+      "type": "string",
+      "description": "Nom du fichier vidéo dans fiches/videos/ (ex: reseaux-sociaux.mp4), ou chaîne vide."
+    },
+    "markdown": {
+      "type": "string",
+      "description": "Contenu Markdown complet suivant la structure Clic30 (# Titre : Slogan, > citation, vidéo, ## sections compatibles onglets Essentiel/Victime/Témoin/Agir/Aide)."
+    },
+    "quiz": {
+      "type": "object",
+      "required": ["id", "title", "keyword", "questions"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "title": { "type": "string" },
+        "keyword": { "type": "string" },
+        "questions": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 5,
+          "items": {
+            "type": "object",
+            "required": ["question", "options", "correctIndex", "explanation"],
+            "properties": {
+              "question": { "type": "string" },
+              "options": {
+                "type": "array",
+                "minItems": 3,
+                "maxItems": 3,
+                "items": { "type": "string" }
+              },
+              "correctIndex": { "type": "integer", "minimum": 0, "maximum": 2 },
+              "explanation": { "type": "string" }
+            }
+          }
+        }
+      }
+    }
+  }
+}
