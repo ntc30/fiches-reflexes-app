@@ -909,17 +909,15 @@ class _AddFicheTabState extends State<_AddFicheTab> {
 
   Future<void> _pickDocument() async {
     try {
-      final result = await FilePicker.pickFiles(
+      final file = await FilePicker.pickFile(
         type: FileType.custom,
         allowedExtensions: ['odt', 'txt', 'md'],
-        withData: true,
       );
-      if (result == null || result.files.isEmpty) return;
-      final file = result.files.first;
-      if (file.bytes == null) return;
+      if (file == null) return;
+      final bytes = await file.readAsBytes();
       final extracted = extractTextFromDocument(
         filename: file.name,
-        bytes: file.bytes!,
+        bytes: bytes,
       );
       setState(() {
         _rawTextCtrl.text = extracted;
@@ -946,17 +944,17 @@ class _AddFicheTabState extends State<_AddFicheTab> {
 
   Future<void> _pickVideo() async {
     try {
-      final result = await FilePicker.pickFiles(
+      final file = await FilePicker.pickFile(
         type: FileType.custom,
         allowedExtensions: ['mp4', 'm4v', 'mov', 'webm'],
-        withData: true,
       );
-      if (result == null || result.files.isEmpty) return;
-      final file = result.files.first;
+      if (file == null) return;
+      final bytes = await file.readAsBytes();
+      final byteLen = (await file.length()) ?? bytes.lengthInBytes;
       setState(() {
         _videoNameCtrl.text = file.name.replaceAll(' ', '-').toLowerCase();
-        _videoBytes = file.bytes;
-        final mb = (file.size / (1024 * 1024)).toStringAsFixed(1);
+        _videoBytes = bytes;
+        final mb = (byteLen / (1024 * 1024)).toStringAsFixed(1);
         _videoFileLabel = '${file.name} ($mb Mo)';
       });
     } catch (e) {
@@ -993,14 +991,12 @@ class _AddFicheTabState extends State<_AddFicheTab> {
 
   Future<void> _pickJsonFile() async {
     try {
-      final result = await FilePicker.pickFiles(
+      final file = await FilePicker.pickFile(
         type: FileType.custom,
         allowedExtensions: ['json', 'txt'],
-        withData: true,
       );
-      if (result == null || result.files.isEmpty) return;
-      final bytes = result.files.first.bytes;
-      if (bytes == null) return;
+      if (file == null) return;
+      final bytes = await file.readAsBytes();
       setState(() => _aiJsonCtrl.text = utf8.decode(bytes, allowMalformed: true));
       _validateJson();
     } catch (e) {
