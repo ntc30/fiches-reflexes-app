@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import '../fiche_service.dart';
@@ -76,11 +77,13 @@ TopicVisual visualForFicheKey(String rawKey) {
   );
 }
 
-class FicheCard extends StatelessWidget {
+class FicheCard extends StatefulWidget {
   final Fiche fiche;
   final VoidCallback onTap;
   final bool hasVideo;
   final ClicPalette palette;
+  final List<String> snippets;
+  final int staggerIndex;
 
   const FicheCard(
     this.fiche, {
@@ -88,14 +91,65 @@ class FicheCard extends StatelessWidget {
     required this.onTap,
     required this.palette,
     this.hasVideo = false,
+    this.snippets = const [],
+    this.staggerIndex = 0,
   });
 
-  Widget _topicArtwork(TopicVisual visual) {
-    final p = palette;
+  @override
+  State<FicheCard> createState() => _FicheCardState();
+}
+
+class _FicheCardState extends State<FicheCard> {
+  Timer? _timer;
+  int _slide = 0;
+
+  int get _slideCount => 1 + widget.snippets.length;
+
+  @override
+  void initState() {
+    super.initState();
+    _restartTimer();
+  }
+
+  @override
+  void didUpdateWidget(covariant FicheCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.snippets.length != widget.snippets.length ||
+        oldWidget.palette.highContrast != widget.palette.highContrast) {
+      _slide = 0;
+      _restartTimer();
+    }
+  }
+
+  void _restartTimer() {
+    _timer?.cancel();
+    _timer = null;
+    if (widget.palette.highContrast || widget.snippets.isEmpty) return;
+    // Slight stagger so neighboring cards transition gracefully instead of all at once.
+    final delayMs = 2600 + (widget.staggerIndex % 5) * 650;
+    _timer = Timer(Duration(milliseconds: delayMs), () {
+      if (!mounted) return;
+      _advance();
+      _timer = Timer.periodic(const Duration(milliseconds: 3800), (_) {
+        if (mounted) _advance();
+      });
+    });
+  }
+
+  void _advance() {
+    if (_slideCount <= 1) return;
+    setState(() => _slide = (_slide + 1) % _slideCount);
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  Widget _gradientBox(TopicVisual visual, Widget child) {
+    final p = widget.palette;
     final colors = p.isDark ? visual.darkColors : visual.lightColors;
-    final iconColor = p.highContrast
-        ? Colors.amberAccent
-        : (p.isDark ? Colors.white.withValues(alpha: 0.9) : visual.lightIconColor);
     return Container(
       decoration: BoxDecoration(
         color: p.highContrast ? const Color(0xFF121212) : null,
@@ -107,33 +161,74 @@ class FicheCard extends StatelessWidget {
                 colors: colors,
               ),
       ),
-      child: Stack(fit: StackFit.expand, children: [
-        if (!p.highContrast)
-          Positioned(
-            right: -18,
-            bottom: -18,
-            child: Icon(
-              visual.icon,
-              size: 100,
-              color: iconColor.withValues(alpha: p.isDark ? 0.12 : 0.10),
+      child: child,
+    );
+  }
+
+  Widget _slideContent(TopicVisual visual) {
+    final p = widget.palette;
+    final iconColor = p.highContrast
+        ? Colors.amberAccent
+        : (p.isDark ? Colors.white.withValues(alpha: 0.92) : visual.lightIconColor);
+    final textColor = p.highContrast
+        ? Colors.white
+        : (p.isDark ? Colors.white.withValues(alpha: 0.95) : const Color(0xFF0F172A));
+
+    if (_slide == 0 || widget.snippets.isEmpty) {
+      return _gradientBox(
+        visual,
+        Stack(key: const ValueKey('art'), fit: StackFit.expand, children: [
+          if (!p.highContrast)
+            Positioned(
+              right: -18,
+              bottom: -18,
+              child: Icon(
+                visual.icon,
+                size: 100,
+                color: iconColor.withValues(alpha: p.isDark ? 0.12 : 0.10),
+              ),
+            ),
+          Center(
+            child: Icon(visual.icon, size: 46, color: iconColor),
+          ),
+        ]),
+      );
+    }
+
+    final snippet = widget.snippets[(_slide - 1) % widget.snippets.length];
+    return _gradientBox(
+      visual,
+      Padding(
+        key: ValueKey('snip_$_slide'),
+        padding: const EdgeInsets.fromLTRB(10, 10, 10, 26),
+        child: Center(
+          child: Text(
+            snippet,
+            maxLines: 4,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: textColor,
+              fontSize: 12.2,
+              fontWeight: FontWeight.w700,
+              height: 1.28,
             ),
           ),
-        Center(
-          child: Icon(visual.icon, size: 46, color: iconColor),
         ),
-      ]),
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final p = palette;
-    final visual = visualForFicheKey('${fiche.stem} ${fiche.title}');
-    final posterUrl = fiche.posterUrl;
+    final p = widget.palette;
+    final visual = visualForFicheKey('${widget.fiche.stem} ${widget.fiche.title}');
+    final posterUrl = widget.fiche.posterUrl;
+
     return FlashTile(
       radius: 20,
       palette: p,
-      onTap: onTap,
+      onTap: widget.onTap,
       builder: (fg, accent) => Padding(
         padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -146,8 +241,8 @@ class FicheCard extends StatelessWidget {
             const SizedBox(width: 6),
             Expanded(
               child: Text(
-                fiche.title,
-                maxLines: 2,
+                widget.fiche.title,
+                maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: fg,
@@ -175,16 +270,43 @@ class FicheCard extends StatelessWidget {
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(13),
                 child: Stack(fit: StackFit.expand, children: [
-                  if (posterUrl != null)
+                  if (posterUrl != null && _slide == 0)
                     CachedNetworkImage(
                       imageUrl: posterUrl,
                       fit: BoxFit.cover,
-                      placeholder: (_, __) => _topicArtwork(visual),
-                      errorWidget: (_, __, ___) => _topicArtwork(visual),
+                      placeholder: (_, __) => _slideContent(visual),
+                      errorWidget: (_, __, ___) => _slideContent(visual),
                     )
                   else
-                    _topicArtwork(visual),
-                  if (hasVideo)
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 520),
+                      switchInCurve: Curves.easeOut,
+                      switchOutCurve: Curves.easeIn,
+                      child: _slideContent(visual),
+                    ),
+                  if (_slideCount > 1 && !p.highContrast)
+                    Positioned(
+                      left: 8,
+                      bottom: 9,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: List.generate(_slideCount, (i) {
+                          final active = i == _slide;
+                          return AnimatedContainer(
+                            duration: const Duration(milliseconds: 250),
+                            margin: const EdgeInsets.only(right: 4),
+                            width: active ? 12 : 5,
+                            height: 5,
+                            decoration: BoxDecoration(
+                              color: (p.isDark ? Colors.white : visual.lightIconColor)
+                                  .withValues(alpha: active ? 0.9 : 0.35),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                          );
+                        }),
+                      ),
+                    ),
+                  if (widget.hasVideo)
                     Positioned(
                       right: 6,
                       bottom: 6,

@@ -70,6 +70,34 @@ String? extractTitleFromMarkdown(String md) {
   return null;
 }
 
+/// Extracts short preview snippets (quote + key highlights) from a Markdown
+/// fiche for lightweight animated card miniatures without downloading videos.
+List<String> extractPreviewSnippets(String md) {
+  final out = <String>[];
+  for (final raw in md.split('\n')) {
+    final line = raw.trim();
+    if (line.isEmpty) continue;
+    String? candidate;
+    if (line.startsWith('>')) {
+      candidate = line.replaceFirst(RegExp(r'^>+\s*'), '');
+    } else if (line.startsWith('- ✅') || line.startsWith('- 🔴') || line.startsWith('- ')) {
+      candidate = line.substring(2).trim();
+    }
+    if (candidate == null) continue;
+    // Strip markdown links/formatting and keep concise lines.
+    candidate = candidate
+        .replaceAllMapped(RegExp(r'\[([^\]]+)\]\([^)]+\)'), (m) => m[1] ?? '')
+        .replaceAll(RegExp(r'[*_`#]'), '')
+        .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), ' ')
+        .trim();
+    if (candidate.length >= 12 && candidate.length <= 120) {
+      out.add(candidate);
+      if (out.length >= 3) break;
+    }
+  }
+  return out;
+}
+
 final RegExp videoLineRegex = RegExp(
   r'^.*\]\(([^)\s]+\.(?:mp4|m4v|mov|webm))\).*$',
   multiLine: true,

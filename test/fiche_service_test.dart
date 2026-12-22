@@ -46,6 +46,21 @@ void main() {
     });
   });
 
+  group('extractPreviewSnippets', () {
+    test('extracts quote and concise highlights without markdown syntax', () {
+      const md = '''
+# 🛑 Harcèlement
+> 💡 **La parole protège les victimes.**
+- ✅ **Conserver les preuves** avant tout
+- ✅ **Bloquer et signaler** les auteurs sur les réseaux
+''';
+      final snippets = extractPreviewSnippets(md);
+      expect(snippets.length, 3);
+      expect(snippets.first, contains('La parole protège les victimes'));
+      expect(snippets.first, isNot(contains('**')));
+    });
+  });
+
   group('pickDaily', () {
     test('is deterministic for a given date', () {
       const all = [
