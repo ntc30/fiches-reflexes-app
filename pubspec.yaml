@@ -17,7 +17,6 @@ dependencies:
   package_info_plus: 10.2.2
   cached_network_image: ^3.4.1
   video_player: ^2.9.0
-  flutter_tts: ^4.2.5
   archive: ^4.7.1
   file_picker: 13.6.3
   pdf: ^3.14.0

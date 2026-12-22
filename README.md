@@ -22,7 +22,6 @@ Application Flutter **Clic30** (*Prévention jeunesse • Gendarmerie nationale 
 - **Barre de navigation basse** (*Accueil*, *Quiz*, *Urgences*, bouton *Thème* dynamique).
 - **5 quiz réflexes** (3 questions par fiche) + *Quiz réflexe du jour*.
 - **Onglets intelligents** dans les fiches (`Essentiel`, `Victime`, `Témoin`, `Agir`, `Aide`, `Quiz`).
-- **Lecture vocale (TTS)** en français (`flutter_tts`).
 
 ## Développement local
 

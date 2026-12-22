@@ -787,13 +787,12 @@ class _StatsTabState extends State<_StatsTab> {
                         GridView.count(
                           shrinkWrap: true,
                           physics: const NeverScrollableScrollPhysics(),
-                          crossAxisCount: 3,
+                          crossAxisCount: 2,
                           mainAxisSpacing: 8,
                           crossAxisSpacing: 8,
-                          childAspectRatio: 1.55,
+                          childAspectRatio: 2.3,
                           children: [
                             _metricCard(p, Icons.quiz, 'Quiz', '${st.totalQuizRuns}'),
-                            _metricCard(p, Icons.volume_up, 'Audio TTS', '${st.ttsPlays}'),
                             _metricCard(p, Icons.emergency, 'Urgences', '${st.emergencyOpens}'),
                           ],
                         ),

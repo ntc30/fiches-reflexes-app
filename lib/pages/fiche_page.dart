@@ -10,7 +10,6 @@ import '../phone_links.dart';
 import '../prefs.dart';
 import '../stats_service.dart';
 import '../theme.dart';
-import '../tts_service.dart';
 import '../widgets/app_background.dart';
 import '../widgets/markdown_br.dart';
 import '../widgets/quiz_view.dart';
@@ -27,9 +26,6 @@ class FichePage extends StatefulWidget {
 }
 
 class _FichePageState extends State<FichePage> {
-  final TtsService _tts = TtsService();
-  int _activeTabIndex = 0;
-
   late Future<List<String?>> _dataFuture = Future.wait<String?>([
     FicheService.loadContent(widget.fiche),
     FicheService.loadDate(widget.fiche),
@@ -39,12 +35,6 @@ class _FichePageState extends State<FichePage> {
   void initState() {
     super.initState();
     StatsService.recordFicheView(widget.fiche.path);
-  }
-
-  @override
-  void dispose() {
-    _tts.dispose();
-    super.dispose();
   }
 
   MarkdownStyleSheet _style(ClicPalette p) => MarkdownStyleSheet(
@@ -270,33 +260,6 @@ class _FichePageState extends State<FichePage> {
     );
   }
 
-  Future<void> _toggleSpeech(BuildContext c, List<FicheSectionTab> tabs) async {
-    if (_tts.isSpeaking.value) {
-      await _tts.stop();
-      return;
-    }
-    if (tabs.isEmpty) return;
-    final idx = _activeTabIndex.clamp(0, tabs.length - 1);
-    final tab = tabs[idx];
-    if (tab.isQuiz) {
-      ScaffoldMessenger.of(c).showSnackBar(
-        const SnackBar(
-          content: Text('Ouvrez un onglet texte pour lancer la lecture vocale.'),
-        ),
-      );
-      return;
-    }
-    final ok = await _tts.speakMarkdown(tab.markdown);
-    if (ok) StatsService.recordTtsPlay();
-    if (!ok && c.mounted) {
-      ScaffoldMessenger.of(c).showSnackBar(
-        const SnackBar(
-          content: Text('Lecture vocale indisponible sur cet appareil.'),
-        ),
-      );
-    }
-  }
-
   Future<void> _showShareSheet(
     BuildContext context, {
     required String title,
@@ -471,10 +434,6 @@ class _FichePageState extends State<FichePage> {
                               borderRadius: BorderRadius.circular(12),
                             ),
                             padding: const EdgeInsets.all(4),
-                            onTap: (idx) {
-                              _activeTabIndex = idx;
-                              if (_tts.isSpeaking.value) _tts.stop();
-                            },
                             tabs: tabs
                                 .map(
                                   (t) => Tab(
@@ -571,20 +530,6 @@ class _FichePageState extends State<FichePage> {
                     ),
                   ),
                   actions: [
-                    ValueListenableBuilder<bool>(
-                      valueListenable: _tts.isSpeaking,
-                      builder: (_, speaking, __) => IconButton(
-                        visualDensity: VisualDensity.compact,
-                        tooltip: speaking ? 'Arrêter la lecture' : 'Écouter la fiche',
-                        icon: Icon(
-                          speaking ? Icons.stop_circle : Icons.volume_up,
-                          color: speaking ? const Color(0xFFFF5252) : null,
-                        ),
-                        onPressed: rawBody == null
-                            ? null
-                            : () => _toggleSpeech(c, tabs),
-                      ),
-                    ),
                     IconButton(
                       visualDensity: VisualDensity.compact,
                       tooltip: 'Partager / PDF',

@@ -2,7 +2,6 @@ import 'package:fiches_reflexes/fiche_sections.dart';
 import 'package:fiches_reflexes/fiche_service.dart';
 import 'package:fiches_reflexes/quiz_data.dart';
 import 'package:fiches_reflexes/theme.dart';
-import 'package:fiches_reflexes/tts_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -80,27 +79,6 @@ CSAPA Nîmes
       expect(quizForFiche(const Fiche('fiches/Harcelement.md'))?.id, 'harcelement');
       expect(quizForFiche(const Fiche('fiches/Les-Violences.md'))?.id, 'violences');
       expect(quizForFiche(const Fiche('fiches/Prostitution.md'))?.id, 'prostitution');
-    });
-  });
-
-  group('markdownToSpeechText', () {
-    test('strips links, emojis, video lines, and markdown markup', () {
-      const md = '''
-# 🛑 Harcèlement
-[▶️ Visionner la vidéo](videos/harcelement.mp4)
-Appelez le [**3018**](tel:3018)<br>Gratuit
-| A | B |
-|---|---|
-| Un | Deux |
-''';
-      final speech = markdownToSpeechText(md);
-      expect(speech, isNot(contains('videos/harcelement.mp4')));
-      expect(speech, isNot(contains('tel:3018')));
-      expect(speech, isNot(contains('<br>')));
-      expect(speech, isNot(contains('---')));
-      expect(speech, contains('Harcèlement'));
-      expect(speech, contains('3018'));
-      expect(speech, contains('Gratuit'));
     });
   });
 
