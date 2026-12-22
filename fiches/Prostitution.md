@@ -80,7 +80,6 @@ L'exploitation peut commencer par une simple discussion, une promesse ou une rel
 
 🔗 **Ressources complémentaires en ligne :**
 - [Allo 119 : allo119.gouv.fr](https://www.allo119.gouv.fr/)
-- [ACPE : acpe-asso.org](https://www.acpe-asso.org/)
 - [Éduscol : prévenir l'exploitation sexuelle des mineurs](https://eduscol.education.gouv.fr/5943/focus-prevenir-lexploitation-sexuelle-des-mineurs)
 - [Ma Sécurité : masecurite.interieur.gouv.fr](https://www.masecurite.interieur.gouv.fr/)
 
