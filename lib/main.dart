@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'pages/home_page.dart';
 import 'prefs.dart';
+import 'stats_service.dart';
 import 'widgets/app_background.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Prefs.load();
+  StatsService.recordAppOpen();
   runApp(const App());
 }
 

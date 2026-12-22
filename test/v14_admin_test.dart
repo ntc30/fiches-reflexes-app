@@ -134,16 +134,31 @@ Voici la fiche demandée :
   });
 
   group('AppStatsSnapshot', () {
-    test('computes totals and quiz average percent', () {
+    test('computes totals, period lookups, and quiz average percent', () {
+      final now = DateTime(2026, 12, 22);
       const s = AppStatsSnapshot(
+        appOpensTotal: 12,
+        appOpensByMonth: {'2026-12': 7},
+        appOpensByDay: {'2026-12-22': 3},
         ficheViews: {'fiches/Harcelement.md': 4, 'fiches/Addictions.md': 2},
+        ficheViewsByMonth: {
+          '2026-12': {'fiches/Harcelement.md': 3}
+        },
+        ficheViewsByDay: {
+          '2026-12-22': {'fiches/Harcelement.md': 2}
+        },
         quizRuns: {'harcelement': 2},
         quizScoreSum: {'harcelement': 5},
         quizMaxSum: {'harcelement': 6},
         ttsPlays: 3,
         emergencyOpens: 1,
+        trackingSince: '2026-12-01',
       );
+      expect(s.appOpensForMonth(now), 7);
+      expect(s.appOpensForDay(now), 3);
       expect(s.totalFicheViews, 6);
+      expect(s.ficheViewsTotalForMonth(now), 3);
+      expect(s.ficheViewsTotalForDay(now), 2);
       expect(s.totalQuizRuns, 2);
       expect(s.averagePercentFor('harcelement'), closeTo(83.33, 0.1));
       expect(s.averagePercentFor('missing'), isNull);

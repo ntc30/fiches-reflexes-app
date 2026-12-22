@@ -231,9 +231,9 @@ class _AdminPageState extends State<AdminPage> {
               appBar: AppBar(
                 backgroundColor: p.appBarBg,
                 foregroundColor: p.appBarFg,
-                title: Text(
-                  'Admin • ${GitHubAdminService.login ?? "MPF30"}',
-                  style: const TextStyle(fontWeight: FontWeight.w800),
+                title: const Text(
+                  'Admin Clic30',
+                  style: TextStyle(fontWeight: FontWeight.w800),
                 ),
                 actions: [
                   IconButton(
@@ -532,17 +532,49 @@ class _StatsTab extends StatefulWidget {
   State<_StatsTab> createState() => _StatsTabState();
 }
 
+enum _StatsPeriod { total, month, day }
+
 class _StatsTabState extends State<_StatsTab> {
+  _StatsPeriod _period = _StatsPeriod.total;
   late Future<AppStatsSnapshot> _localFuture = StatsService.loadLocal();
-  late Future<ReleaseStats> _ghFuture =
-      StatsService.loadGitHubReleaseStats(token: GitHubAdminService.token);
+  late Future<int> _downloadsFuture =
+      StatsService.loadTotalApkDownloads(token: GitHubAdminService.token);
 
   void _reload() {
     setState(() {
       _localFuture = StatsService.loadLocal();
-      _ghFuture =
-          StatsService.loadGitHubReleaseStats(token: GitHubAdminService.token);
+      _downloadsFuture =
+          StatsService.loadTotalApkDownloads(token: GitHubAdminService.token);
     });
+  }
+
+  Future<void> _confirmReset() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Réinitialiser les stats ?'),
+        content: const Text(
+          'Tous les compteurs locaux (vues, fiches consultées, quiz, TTS, urgences) seront remis à zéro.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Annuler'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFFEF4444),
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Réinitialiser'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) {
+      await StatsService.resetLocal();
+      _reload();
+    }
   }
 
   Widget _metricCard(ClicPalette p, IconData icon, String label, String value) =>
@@ -554,11 +586,12 @@ class _StatsTabState extends State<_StatsTab> {
           border: Border.all(color: p.border),
         ),
         child: Row(children: [
-          Icon(icon, color: p.accent, size: 24),
+          Icon(icon, color: p.accent, size: 22),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
                   value,
@@ -568,7 +601,12 @@ class _StatsTabState extends State<_StatsTab> {
                     fontWeight: FontWeight.w900,
                   ),
                 ),
-                Text(label, style: TextStyle(color: p.muted, fontSize: 12)),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: p.muted, fontSize: 11.5),
+                ),
               ],
             ),
           ),
@@ -578,6 +616,8 @@ class _StatsTabState extends State<_StatsTab> {
   @override
   Widget build(BuildContext context) {
     final p = widget.palette;
+    final now = DateTime.now();
+
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: Center(
@@ -586,7 +626,7 @@ class _StatsTabState extends State<_StatsTab> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // GitHub APK Release stats
+              // Global APK download counter (no build list)
               Container(
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
@@ -594,124 +634,62 @@ class _StatsTabState extends State<_StatsTab> {
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(color: p.border),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(children: [
-                      Expanded(
-                        child: Text(
-                          'Téléchargements APK (GitHub Releases)',
+                child: Row(children: [
+                  CircleAvatar(
+                    radius: 24,
+                    backgroundColor: p.accent.withValues(alpha: 0.16),
+                    foregroundColor: p.accent,
+                    child: const Icon(Icons.download, size: 26),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Téléchargements APK (global)',
                           style: TextStyle(
-                            color: p.text,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
+                            color: p.muted,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
-                      ),
-                      IconButton(
-                        tooltip: 'Actualiser',
-                        icon: Icon(Icons.refresh, color: p.accent),
-                        onPressed: _reload,
-                      ),
-                    ]),
-                    FutureBuilder<ReleaseStats>(
-                      future: _ghFuture,
-                      builder: (_, s) {
-                        if (s.connectionState != ConnectionState.done) {
-                          return const Padding(
-                            padding: EdgeInsets.all(12),
-                            child: LinearProgressIndicator(),
-                          );
-                        }
-                        if (s.hasError || !s.hasData) {
-                          return Text(
-                            'Impossible de charger les stats GitHub pour le moment.',
-                            style: TextStyle(color: p.muted, fontSize: 13),
-                          );
-                        }
-                        final st = s.data!;
-                        final maxDl = st.recent.isEmpty
-                            ? 1
-                            : st.recent
-                                .map((e) => e.downloads)
-                                .reduce((a, b) => a > b ? a : b)
-                                .clamp(1, 9999999);
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const SizedBox(height: 8),
-                            GridView.count(
-                              shrinkWrap: true,
-                              physics: const NeverScrollableScrollPhysics(),
-                              crossAxisCount: 2,
-                              mainAxisSpacing: 10,
-                              crossAxisSpacing: 10,
-                              childAspectRatio: 2.3,
-                              children: [
-                                _metricCard(
-                                  p,
-                                  Icons.download,
-                                  'Total APK téléchargés',
-                                  '${st.totalApkDownloads}',
+                        FutureBuilder<int>(
+                          future: _downloadsFuture,
+                          builder: (_, s) {
+                            if (s.connectionState != ConnectionState.done) {
+                              return Text(
+                                '…',
+                                style: TextStyle(
+                                  color: p.text,
+                                  fontSize: 26,
+                                  fontWeight: FontWeight.w900,
                                 ),
-                                _metricCard(
-                                  p,
-                                  Icons.new_releases,
-                                  st.latestTag ?? 'Dernière release',
-                                  '${st.latestDownloads} dl',
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 12),
-                            ...st.recent.map((r) => Padding(
-                                  padding: const EdgeInsets.only(bottom: 8),
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.spaceBetween,
-                                        children: [
-                                          Text(
-                                            r.tag,
-                                            style: TextStyle(
-                                              color: p.text,
-                                              fontSize: 12.5,
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                          ),
-                                          Text(
-                                            '${r.downloads}',
-                                            style: TextStyle(
-                                              color: p.accent,
-                                              fontWeight: FontWeight.w800,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 4),
-                                      ClipRRect(
-                                        borderRadius: BorderRadius.circular(999),
-                                        child: LinearProgressIndicator(
-                                          value: r.downloads / maxDl,
-                                          minHeight: 7,
-                                          backgroundColor: p.surfaceAlt,
-                                          color: p.accent,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                )),
-                          ],
-                        );
-                      },
+                              );
+                            }
+                            return Text(
+                              s.hasData ? '${s.data}' : 'Indisponible',
+                              style: TextStyle(
+                                color: p.text,
+                                fontSize: 26,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            );
+                          },
+                        ),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                  IconButton(
+                    tooltip: 'Actualiser',
+                    icon: Icon(Icons.refresh, color: p.accent),
+                    onPressed: _reload,
+                  ),
+                ]),
               ),
               const SizedBox(height: 14),
 
-              // Local anonymized stats
+              // Views: Total / Month / Day + Fiches breakdown + Reset
               Container(
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
@@ -722,11 +700,14 @@ class _StatsTabState extends State<_StatsTab> {
                 child: FutureBuilder<AppStatsSnapshot>(
                   future: _localFuture,
                   builder: (_, s) {
-                    if (!s.hasData) {
-                      return const LinearProgressIndicator();
-                    }
+                    if (!s.hasData) return const LinearProgressIndicator();
                     final st = s.data!;
-                    final sortedViews = st.ficheViews.entries.toList()
+                    final ficheMap = switch (_period) {
+                      _StatsPeriod.total => st.ficheViews,
+                      _StatsPeriod.month => st.ficheMapForMonth(now),
+                      _StatsPeriod.day => st.ficheMapForDay(now),
+                    };
+                    final sortedViews = ficheMap.entries.toList()
                       ..sort((a, b) => b.value.compareTo(a.value));
                     final maxViews = sortedViews.isEmpty
                         ? 1
@@ -736,7 +717,7 @@ class _StatsTabState extends State<_StatsTab> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Consultations sur cet appareil (anonymes)',
+                          'Suivi des vues & consultations',
                           style: TextStyle(
                             color: p.text,
                             fontSize: 16,
@@ -745,55 +726,97 @@ class _StatsTabState extends State<_StatsTab> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'Conforme RGPD : aucune donnée personnelle n’est collectée. Ces compteurs permettent à l’équipe d’exporter les usages locaux.',
+                          st.trackingSince != null
+                              ? 'Depuis le ${st.trackingSince} (compteurs locaux anonymes RGPD).'
+                              : 'Compteurs locaux anonymes conformes RGPD.',
                           style: TextStyle(color: p.muted, fontSize: 12),
                         ),
                         const SizedBox(height: 12),
+
+                        // App opens: Total / Month / Day
+                        Text(
+                          'Ouvertures de l’application',
+                          style: TextStyle(
+                            color: p.text,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13.5,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
                         GridView.count(
                           shrinkWrap: true,
                           physics: const NeverScrollableScrollPhysics(),
-                          crossAxisCount: 2,
-                          mainAxisSpacing: 10,
-                          crossAxisSpacing: 10,
-                          childAspectRatio: 2.3,
+                          crossAxisCount: 3,
+                          mainAxisSpacing: 8,
+                          crossAxisSpacing: 8,
+                          childAspectRatio: 1.55,
                           children: [
-                            _metricCard(
-                              p,
-                              Icons.visibility,
-                              'Fiches ouvertes',
-                              '${st.totalFicheViews}',
-                            ),
-                            _metricCard(
-                              p,
-                              Icons.quiz,
-                              'Quiz terminés',
-                              '${st.totalQuizRuns}',
-                            ),
-                            _metricCard(
-                              p,
-                              Icons.volume_up,
-                              'Lectures vocales',
-                              '${st.ttsPlays}',
-                            ),
-                            _metricCard(
-                              p,
-                              Icons.emergency,
-                              'Accès Urgences',
-                              '${st.emergencyOpens}',
-                            ),
+                            _metricCard(p, Icons.public, 'Total', '${st.appOpensTotal}'),
+                            _metricCard(p, Icons.calendar_month, 'Ce mois', '${st.appOpensForMonth(now)}'),
+                            _metricCard(p, Icons.today, 'Aujourd’hui', '${st.appOpensForDay(now)}'),
                           ],
                         ),
-                        if (sortedViews.isNotEmpty) ...[
-                          const SizedBox(height: 14),
-                          Text(
-                            'Détail par fiche',
-                            style: TextStyle(
-                              color: p.text,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 14,
-                            ),
+                        const SizedBox(height: 14),
+
+                        // Fiche views: Total / Month / Day
+                        Text(
+                          'Consultations de fiches',
+                          style: TextStyle(
+                            color: p.text,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13.5,
                           ),
-                          const SizedBox(height: 8),
+                        ),
+                        const SizedBox(height: 8),
+                        GridView.count(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          crossAxisCount: 3,
+                          mainAxisSpacing: 8,
+                          crossAxisSpacing: 8,
+                          childAspectRatio: 1.55,
+                          children: [
+                            _metricCard(p, Icons.menu_book, 'Total', '${st.totalFicheViews}'),
+                            _metricCard(p, Icons.calendar_month, 'Ce mois', '${st.ficheViewsTotalForMonth(now)}'),
+                            _metricCard(p, Icons.today, 'Aujourd’hui', '${st.ficheViewsTotalForDay(now)}'),
+                          ],
+                        ),
+                        const SizedBox(height: 14),
+
+                        // Usage summary
+                        GridView.count(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          crossAxisCount: 3,
+                          mainAxisSpacing: 8,
+                          crossAxisSpacing: 8,
+                          childAspectRatio: 1.55,
+                          children: [
+                            _metricCard(p, Icons.quiz, 'Quiz', '${st.totalQuizRuns}'),
+                            _metricCard(p, Icons.volume_up, 'Audio TTS', '${st.ttsPlays}'),
+                            _metricCard(p, Icons.emergency, 'Urgences', '${st.emergencyOpens}'),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+
+                        // Period switcher for per-fiche breakdown
+                        SegmentedButton<_StatsPeriod>(
+                          segments: const [
+                            ButtonSegment(value: _StatsPeriod.total, label: Text('Total')),
+                            ButtonSegment(value: _StatsPeriod.month, label: Text('Ce mois')),
+                            ButtonSegment(value: _StatsPeriod.day, label: Text('Aujourd’hui')),
+                          ],
+                          selected: {_period},
+                          onSelectionChanged: (s) => setState(() => _period = s.first),
+                        ),
+                        const SizedBox(height: 12),
+
+                        if (sortedViews.isEmpty)
+                          Text(
+                            'Aucune consultation enregistrée sur cette période.',
+                            style: TextStyle(color: p.muted, fontSize: 13),
+                          )
+                        else
                           ...sortedViews.map((e) {
                             final title = widget.fiches
                                     .where((f) => f.path == e.key)
@@ -843,7 +866,20 @@ class _StatsTabState extends State<_StatsTab> {
                               ),
                             );
                           }),
-                        ],
+
+                        const SizedBox(height: 14),
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: p.surfaceAlt,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: p.border),
+                          ),
+                          child: Text(
+                            'Astuce équipe : sans serveur externe, seul le total des téléchargements APK est global. Pour centraliser les vues de tous les téléphones (jour/mois/total + reset global), un compteur anonyme Cloudflare Worker ou Supabase peut être branché.',
+                            style: TextStyle(color: p.muted, fontSize: 12, height: 1.35),
+                          ),
+                        ),
                         const SizedBox(height: 12),
                         Wrap(
                           spacing: 10,
@@ -866,19 +902,13 @@ class _StatsTabState extends State<_StatsTab> {
                               icon: const Icon(Icons.copy),
                               label: const Text('Copier export JSON'),
                             ),
-                            TextButton.icon(
-                              onPressed: () async {
-                                await StatsService.resetLocal();
-                                _reload();
-                              },
-                              icon: const Icon(
-                                Icons.delete_outline,
-                                color: Color(0xFFEF4444),
+                            FilledButton.tonalIcon(
+                              style: FilledButton.styleFrom(
+                                foregroundColor: const Color(0xFFEF4444),
                               ),
-                              label: const Text(
-                                'Réinitialiser',
-                                style: TextStyle(color: Color(0xFFEF4444)),
-                              ),
+                              onPressed: _confirmReset,
+                              icon: const Icon(Icons.restart_alt),
+                              label: const Text('Réinitialiser les stats'),
                             ),
                           ],
                         ),
