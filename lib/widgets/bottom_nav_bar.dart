@@ -57,9 +57,6 @@ class ClicBottomNavBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = palette;
-    final themeIcon = p.winter && !p.highContrast
-        ? Icons.ac_unit
-        : (p.isDark ? Icons.dark_mode : Icons.light_mode);
 
     return Container(
       decoration: BoxDecoration(
@@ -92,7 +89,7 @@ class ClicBottomNavBar extends StatelessWidget {
                 onTap: () => showEmergencySheet(context, palette: p),
               ),
               _item(
-                icon: themeIcon,
+                icon: Icons.palette_outlined,
                 label: 'Thème',
                 active: false,
                 onTap: () => showThemeSheet(context),

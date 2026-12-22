@@ -175,6 +175,23 @@ class _FicheCardState extends State<FicheCard> {
         : (p.isDark ? Colors.white.withValues(alpha: 0.95) : const Color(0xFF0F172A));
 
     if (_slide == 0 || widget.snippets.isEmpty) {
+      final posterUrl = widget.fiche.posterUrl;
+      if (posterUrl != null) {
+        return CachedNetworkImage(
+          key: const ValueKey('poster'),
+          imageUrl: posterUrl,
+          fit: BoxFit.cover,
+          alignment: Alignment.topCenter,
+          placeholder: (_, __) => _gradientBox(
+            visual,
+            Center(child: Icon(visual.icon, size: 46, color: iconColor)),
+          ),
+          errorWidget: (_, __, ___) => _gradientBox(
+            visual,
+            Center(child: Icon(visual.icon, size: 46, color: iconColor)),
+          ),
+        );
+      }
       return _gradientBox(
         visual,
         Stack(key: const ValueKey('art'), fit: StackFit.expand, children: [
@@ -223,7 +240,6 @@ class _FicheCardState extends State<FicheCard> {
   Widget build(BuildContext context) {
     final p = widget.palette;
     final visual = visualForFicheKey('${widget.fiche.stem} ${widget.fiche.title}');
-    final posterUrl = widget.fiche.posterUrl;
 
     return FlashTile(
       radius: 20,
@@ -270,20 +286,12 @@ class _FicheCardState extends State<FicheCard> {
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(13),
                 child: Stack(fit: StackFit.expand, children: [
-                  if (posterUrl != null && _slide == 0)
-                    CachedNetworkImage(
-                      imageUrl: posterUrl,
-                      fit: BoxFit.cover,
-                      placeholder: (_, __) => _slideContent(visual),
-                      errorWidget: (_, __, ___) => _slideContent(visual),
-                    )
-                  else
-                    AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 520),
-                      switchInCurve: Curves.easeOut,
-                      switchOutCurve: Curves.easeIn,
-                      child: _slideContent(visual),
-                    ),
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 520),
+                    switchInCurve: Curves.easeOut,
+                    switchOutCurve: Curves.easeIn,
+                    child: _slideContent(visual),
+                  ),
                   if (_slideCount > 1 && !p.highContrast)
                     Positioned(
                       left: 8,

@@ -1,4 +1,3 @@
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import '../branding.dart';
@@ -137,27 +136,6 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   late Future<List<Fiche>> _future = _loadAndPreload(forceRefresh: false);
   FeaturedItem? _featured;
-  bool _gridMode = false;
-  final ScrollController _carouselCtrl = ScrollController();
-
-  @override
-  void dispose() {
-    _carouselCtrl.dispose();
-    super.dispose();
-  }
-
-  void _scrollCarousel(double delta) {
-    if (!_carouselCtrl.hasClients) return;
-    final target = (_carouselCtrl.offset + delta).clamp(
-      0.0,
-      _carouselCtrl.position.maxScrollExtent,
-    );
-    _carouselCtrl.animateTo(
-      target,
-      duration: const Duration(milliseconds: 300),
-      curve: Curves.easeOut,
-    );
-  }
 
   Future<List<Fiche>> _loadAndPreload({required bool forceRefresh}) async {
     final list = await FicheService.loadAllFiches(forceRefresh: forceRefresh);
@@ -526,130 +504,50 @@ class _HomePageState extends State<HomePage> {
                               },
                             ),
 
-                            // All fiches (horizontal carousel by default, optional grid toggle)
+                            // All fiches (responsive grid with animated miniatures & video captures)
                             Padding(
                               padding: const EdgeInsets.only(left: 4, bottom: 10),
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      'Fiches réflexes',
-                                      style: TextStyle(
-                                        color: p.text,
-                                        fontSize: 20,
-                                        fontWeight: FontWeight.w800,
-                                      ),
-                                    ),
-                                  ),
-                                  if (!_gridMode && all.length > 2) ...[
-                                    IconButton(
-                                      visualDensity: VisualDensity.compact,
-                                      tooltip: 'Précédent',
-                                      icon: Icon(Icons.chevron_left, color: p.muted),
-                                      onPressed: () => _scrollCarousel(-220),
-                                    ),
-                                    IconButton(
-                                      visualDensity: VisualDensity.compact,
-                                      tooltip: 'Suivant',
-                                      icon: Icon(Icons.chevron_right, color: p.muted),
-                                      onPressed: () => _scrollCarousel(220),
-                                    ),
-                                  ],
-                                  IconButton(
-                                    visualDensity: VisualDensity.compact,
-                                    tooltip: _gridMode
-                                        ? 'Afficher en carrousel'
-                                        : 'Afficher en grille',
-                                    icon: Icon(
-                                      _gridMode
-                                          ? Icons.view_carousel_outlined
-                                          : Icons.grid_view,
-                                      color: p.accent,
-                                    ),
-                                    onPressed: () =>
-                                        setState(() => _gridMode = !_gridMode),
-                                  ),
-                                ],
+                              child: Text(
+                                'Fiches réflexes',
+                                style: TextStyle(
+                                  color: p.text,
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w800,
+                                ),
                               ),
                             ),
-                            if (_gridMode)
-                              GridView.builder(
-                                shrinkWrap: true,
-                                physics: const NeverScrollableScrollPhysics(),
-                                gridDelegate:
-                                    const SliverGridDelegateWithMaxCrossAxisExtent(
-                                  maxCrossAxisExtent: 260,
-                                  mainAxisSpacing: 12,
-                                  crossAxisSpacing: 12,
-                                  childAspectRatio: 0.96,
-                                ),
-                                itemCount: all.length,
-                                itemBuilder: (_, i) {
-                                  final f = all[i];
-                                  final body = FicheService.cachedContentOf(f);
-                                  return FicheCard(
-                                    f,
-                                    hasVideo:
-                                        FicheService.cachedHasVideoOf(f) ?? false,
-                                    snippets: body == null
-                                        ? const []
-                                        : extractPreviewSnippets(body),
-                                    staggerIndex: i,
-                                    palette: p,
-                                    onTap: () => Navigator.push(
-                                      c,
-                                      MaterialPageRoute(
-                                        builder: (_) => FichePage(f),
-                                      ),
-                                    ),
-                                  );
-                                },
-                              )
-                            else
-                              SizedBox(
-                                height: 224,
-                                child: ScrollConfiguration(
-                                  behavior: ScrollConfiguration.of(c).copyWith(
-                                    dragDevices: {
-                                      PointerDeviceKind.touch,
-                                      PointerDeviceKind.mouse,
-                                      PointerDeviceKind.trackpad,
-                                    },
-                                  ),
-                                  child: ListView.separated(
-                                    controller: _carouselCtrl,
-                                    scrollDirection: Axis.horizontal,
-                                    physics: const BouncingScrollPhysics(),
-                                    itemCount: all.length,
-                                    separatorBuilder: (_, __) =>
-                                        const SizedBox(width: 12),
-                                    itemBuilder: (_, i) {
-                                      final f = all[i];
-                                      final body = FicheService.cachedContentOf(f);
-                                      return SizedBox(
-                                        width: 204,
-                                        child: FicheCard(
-                                          f,
-                                          hasVideo:
-                                              FicheService.cachedHasVideoOf(f) ??
-                                                  false,
-                                          snippets: body == null
-                                              ? const []
-                                              : extractPreviewSnippets(body),
-                                          staggerIndex: i,
-                                          palette: p,
-                                          onTap: () => Navigator.push(
-                                            c,
-                                            MaterialPageRoute(
-                                              builder: (_) => FichePage(f),
-                                            ),
-                                          ),
-                                        ),
-                                      );
-                                    },
-                                  ),
-                                ),
+                            GridView.builder(
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              gridDelegate:
+                                  const SliverGridDelegateWithMaxCrossAxisExtent(
+                                maxCrossAxisExtent: 260,
+                                mainAxisSpacing: 12,
+                                crossAxisSpacing: 12,
+                                childAspectRatio: 0.96,
                               ),
+                              itemCount: all.length,
+                              itemBuilder: (_, i) {
+                                final f = all[i];
+                                final body = FicheService.cachedContentOf(f);
+                                return FicheCard(
+                                  f,
+                                  hasVideo:
+                                      FicheService.cachedHasVideoOf(f) ?? false,
+                                  snippets: body == null
+                                      ? const []
+                                      : extractPreviewSnippets(body),
+                                  staggerIndex: i,
+                                  palette: p,
+                                  onTap: () => Navigator.push(
+                                    c,
+                                    MaterialPageRoute(
+                                      builder: (_) => FichePage(f),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
                             if (isPwaInstallAvailable()) ...[
                               const SizedBox(height: 16),
                               FlashTile(
