@@ -28,7 +28,7 @@ jobs:
         run: |
           cp pwa/install.js web/install.js
           cp pwa/manifest.json web/manifest.json
-          sed -i 's#</head>#  <script src="install.js"></script>\n</head>#' web/index.html
+          sed -i 's#</head>#  <script src="install.js?v=2"></script>\n</head>#' web/index.html
           sed -i 's#<title>fiches_reflexes</title>#<title>Clic30</title>#' web/index.html
           sed -i 's#content="fiches_reflexes"#content="Clic30"#' web/index.html
       - run: flutter build web --release --base-href /fiches-reflexes-app/ --web-content-hash

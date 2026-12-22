@@ -60,9 +60,6 @@ class ClicBottomNavBar extends StatelessWidget {
     final themeIcon = p.winter && !p.highContrast
         ? Icons.ac_unit
         : (p.isDark ? Icons.dark_mode : Icons.light_mode);
-    final themeLabel = p.highContrast
-        ? 'Contraste'
-        : (p.winter ? 'Hiver' : (p.isDark ? 'Sombre' : 'Clair'));
 
     return Container(
       decoration: BoxDecoration(
@@ -96,7 +93,7 @@ class ClicBottomNavBar extends StatelessWidget {
               ),
               _item(
                 icon: themeIcon,
-                label: themeLabel,
+                label: 'Thème',
                 active: false,
                 onTap: () => showThemeSheet(context),
               ),

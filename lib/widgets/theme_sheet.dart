@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../prefs.dart';
+import '../pwa_install.dart';
 import '../theme.dart';
 
 void showThemeSheet(BuildContext context) {
@@ -198,6 +199,25 @@ void showThemeSheet(BuildContext context) {
                       onChanged: Prefs.setScale,
                     ),
                   ),
+                  if (isPwaInstallAvailable()) ...[
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: p.accent,
+                          foregroundColor: p.onAccent,
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                        ),
+                        onPressed: () {
+                          Navigator.pop(ctx);
+                          triggerPwaInstall();
+                        },
+                        icon: const Icon(Icons.install_mobile),
+                        label: const Text('Installer Clic30 (iPhone & Android)'),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
