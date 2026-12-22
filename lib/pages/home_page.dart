@@ -281,7 +281,6 @@ class _HomePageState extends State<HomePage> {
                       .map((f) => f.copyWith(cachedTitle: FicheService.cachedTitleOf(f)))
                       .toList()
                     ..sort((a, b) => naturalCompare(a.title, b.title));
-                  final daily = pickDaily(all);
 
                   return RefreshIndicator(
                     onRefresh: _refresh,
@@ -393,38 +392,6 @@ class _HomePageState extends State<HomePage> {
                               ),
                               const SizedBox(height: 12),
                             ],
-
-                            // Fiche du jour
-                            FlashTile(
-                              radius: 18,
-                              palette: p,
-                              onTap: () => Navigator.push(
-                                c,
-                                MaterialPageRoute(
-                                  builder: (_) => FichePage(daily),
-                                ),
-                              ),
-                              builder: (fg, accent) => ListTile(
-                                leading: CircleAvatar(
-                                  backgroundColor: accent.withValues(alpha: 0.16),
-                                  foregroundColor: accent,
-                                  child: const Icon(Icons.bolt),
-                                ),
-                                title: Text(
-                                  'Fiche du jour',
-                                  style: TextStyle(
-                                    color: fg,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                                subtitle: Text(
-                                  daily.title,
-                                  style: TextStyle(color: p.muted),
-                                ),
-                                trailing: Icon(Icons.chevron_right, color: accent),
-                              ),
-                            ),
-                            const SizedBox(height: 10),
 
                             // Quiz du jour
                             FlashTile(

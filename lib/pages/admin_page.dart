@@ -389,6 +389,10 @@ class _FeaturedTabState extends State<_FeaturedTab> {
                     'Afficher la carte « À la une » sur l’accueil',
                     style: TextStyle(color: p.text, fontWeight: FontWeight.w700),
                   ),
+                  subtitle: Text(
+                    'Remplace « Fiche du jour » (une fiche ou une info).',
+                    style: TextStyle(color: p.muted, fontSize: 12),
+                  ),
                   value: _enabled,
                   onChanged: (v) => setState(() => _enabled = v),
                 ),
@@ -436,7 +440,17 @@ class _FeaturedTabState extends State<_FeaturedTab> {
                           ),
                         )
                         .toList(),
-                    onChanged: (v) => setState(() => _selectedPath = v),
+                    onChanged: (v) {
+                      setState(() {
+                        _selectedPath = v;
+                        final match = widget.fiches
+                            .where((f) => f.path == v)
+                            .firstOrNull;
+                        if (match != null) {
+                          _titleCtrl.text = match.title;
+                        }
+                      });
+                    },
                   ),
                   const SizedBox(height: 12),
                 ],
