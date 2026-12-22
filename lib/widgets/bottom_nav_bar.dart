@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import '../pwa_install.dart';
 import '../theme.dart';
 import 'emergency_sheet.dart';
+import 'install_sheet.dart';
 import 'theme_sheet.dart';
 
 class ClicBottomNavBar extends StatelessWidget {
@@ -94,6 +96,14 @@ class ClicBottomNavBar extends StatelessWidget {
                 active: false,
                 onTap: () => showThemeSheet(context),
               ),
+              if (isPwaInstallAvailable())
+                _item(
+                  icon: Icons.install_mobile,
+                  label: 'Installer',
+                  active: false,
+                  iconColor: p.accent,
+                  onTap: () => showInstallSheet(context, palette: p),
+                ),
             ],
           ),
         ),
