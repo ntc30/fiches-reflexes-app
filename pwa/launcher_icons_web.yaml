@@ -3,5 +3,5 @@ flutter_launcher_icons:
   web:
     generate: true
     image_path: "pwa/Clic30.png"
-    background_color: "#0B1F4B"
-    theme_color: "#0B1F4B"
+    background_color: "#041830"
+    theme_color: "#0B3B8C"

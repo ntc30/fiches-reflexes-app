@@ -26,6 +26,28 @@ jobs:
         run: |
           sed -i 's#android:label="fiches_reflexes"#android:label="Clic30"#' android/app/src/main/AndroidManifest.xml
           dart run flutter_launcher_icons -f pwa/launcher_icons_android.yaml
+          mkdir -p android/app/src/main/res/drawable android/app/src/main/res/drawable-v21 android/app/src/main/res/values-v31
+          cat <<'EOF' > android/app/src/main/res/drawable/launch_background.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+              <item>
+                  <color android:color="#F4F7FB" />
+              </item>
+          </layer-list>
+          EOF
+          cp android/app/src/main/res/drawable/launch_background.xml android/app/src/main/res/drawable-v21/launch_background.xml
+          cat <<'EOF' > android/app/src/main/res/values-v31/styles.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <style name="LaunchTheme" parent="@android:style/Theme.Light.NoTitleBar">
+                  <item name="android:windowSplashScreenBackground">#F4F7FB</item>
+                  <item name="android:windowSplashScreenAnimatedIcon">@android:color/transparent</item>
+              </style>
+              <style name="NormalTheme" parent="@android:style/Theme.Light.NoTitleBar">
+                  <item name="android:windowBackground">?android:colorBackground</item>
+              </style>
+          </resources>
+          EOF
       - name: Cle de signature fixe
         env:
           KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}

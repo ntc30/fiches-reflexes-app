@@ -3,3 +3,5 @@ flutter_launcher_icons:
   android: true
   ios: false
   min_sdk_android: 21
+  adaptive_icon_background: "#041830"
+  adaptive_icon_foreground: "pwa/Clic30.png"
