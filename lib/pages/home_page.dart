@@ -11,6 +11,7 @@ import '../widgets/app_background.dart';
 import '../widgets/bottom_nav_bar.dart';
 import '../widgets/emergency_sheet.dart';
 import '../widgets/fiche_card.dart';
+import '../widgets/install_sheet.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'admin_page.dart';
 import 'fiche_page.dart';
@@ -655,7 +656,7 @@ class _HomePageState extends State<HomePage> {
                                 radius: 18,
                                 palette: p,
                                 borderColor: p.accent,
-                                onTap: triggerPwaInstall,
+                                onTap: () => showInstallSheet(c, palette: p),
                                 builder: (fg, accent) => ListTile(
                                   leading: CircleAvatar(
                                     backgroundColor: accent.withValues(alpha: 0.16),

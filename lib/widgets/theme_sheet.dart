@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../prefs.dart';
 import '../pwa_install.dart';
 import '../theme.dart';
+import 'install_sheet.dart';
 
 void showThemeSheet(BuildContext context) {
   showModalBottomSheet<void>(
@@ -211,7 +212,7 @@ void showThemeSheet(BuildContext context) {
                         ),
                         onPressed: () {
                           Navigator.pop(ctx);
-                          triggerPwaInstall();
+                          showInstallSheet(context, palette: p);
                         },
                         icon: const Icon(Icons.install_mobile),
                         label: const Text('Installer Clic30 (iPhone & Android)'),

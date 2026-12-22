@@ -53,7 +53,6 @@ class ClicTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isLight = palette != null && !palette!.isDark;
-    final winter = palette?.winter ?? false;
     return FittedBox(
       fit: BoxFit.scaleDown,
       child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -95,14 +94,6 @@ class ClicTitle extends StatelessWidget {
               fill: Color(0xFFE53935),
               stroke: Color(0xFFFFC107),
               glow: Color(0xFFFFC107),
-            ),
-          ],
-          if (winter) ...[
-            const SizedBox(width: 8),
-            Icon(
-              Icons.ac_unit,
-              size: 20,
-              color: isLight ? const Color(0xFF3B82F6) : const Color(0xFFBAE6FD),
             ),
           ],
         ]),
