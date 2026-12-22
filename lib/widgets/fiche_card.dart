@@ -1,93 +1,148 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import '../fiche_service.dart';
+import '../theme.dart';
 import 'app_background.dart';
 
-class _TopicVisual {
+class TopicVisual {
   final IconData icon;
-  final List<Color> colors;
-  const _TopicVisual(this.icon, this.colors);
+  final List<Color> darkColors;
+  final List<Color> lightColors;
+  final Color lightIconColor;
+  final String subtitle;
+
+  const TopicVisual({
+    required this.icon,
+    required this.darkColors,
+    required this.lightColors,
+    required this.lightIconColor,
+    required this.subtitle,
+  });
 }
 
-_TopicVisual _visualForFiche(Fiche fiche) {
-  final key = foldText('${fiche.stem} ${fiche.title}');
+TopicVisual visualForFicheKey(String rawKey) {
+  final key = foldText(rawKey);
   if (key.contains('addict')) {
-    return const _TopicVisual(Icons.health_and_safety, [Color(0xFF0E6BA8), Color(0xFF0A2472)]);
+    return const TopicVisual(
+      icon: Icons.health_and_safety,
+      darkColors: [Color(0xFF134E4A), Color(0xFF162638)],
+      lightColors: [Color(0xFFCCFBF1), Color(0xFFF0FDFA)],
+      lightIconColor: Color(0xFF0F766E),
+      subtitle: 'Santé & liberté',
+    );
   }
   if (key.contains('discrimin')) {
-    return const _TopicVisual(Icons.diversity_3, [Color(0xFF00796B), Color(0xFF0B3B4B)]);
+    return const TopicVisual(
+      icon: Icons.diversity_3,
+      darkColors: [Color(0xFF1E3A5F), Color(0xFF162638)],
+      lightColors: [Color(0xFFDBEAFE), Color(0xFFEFF6FF)],
+      lightIconColor: Color(0xFF1D4ED8),
+      subtitle: 'Respect & égalité',
+    );
   }
   if (key.contains('harcel')) {
-    return const _TopicVisual(Icons.shield, [Color(0xFF1565C0), Color(0xFF0B1F4B)]);
+    return const TopicVisual(
+      icon: Icons.shield,
+      darkColors: [Color(0xFF1E293B), Color(0xFF0F3443)],
+      lightColors: [Color(0xFFE0E7FF), Color(0xFFEEF2FF)],
+      lightIconColor: Color(0xFF4338CA),
+      subtitle: 'Stop au silence',
+    );
   }
   if (key.contains('violen')) {
-    return const _TopicVisual(Icons.front_hand, [Color(0xFFC62828), Color(0xFF3E1220)]);
+    return const TopicVisual(
+      icon: Icons.front_hand,
+      darkColors: [Color(0xFF4C1D24), Color(0xFF162638)],
+      lightColors: [Color(0xFFFEE2E2), Color(0xFFFEF2F2)],
+      lightIconColor: Color(0xFFB91C1C),
+      subtitle: 'Reconnaître & agir',
+    );
   }
   if (key.contains('prostitut') || key.contains('exploit')) {
-    return const _TopicVisual(Icons.gpp_maybe, [Color(0xFF6A1B9A), Color(0xFF1D1B4B)]);
+    return const TopicVisual(
+      icon: Icons.gpp_maybe,
+      darkColors: [Color(0xFF3B1D5E), Color(0xFF162638)],
+      lightColors: [Color(0xFFF3E8FF), Color(0xFFFAF5FF)],
+      lightIconColor: Color(0xFF7E22CE),
+      subtitle: 'Se protéger',
+    );
   }
-  return const _TopicVisual(Icons.description, [Color(0xFF1B4F9C), navy]);
+  return const TopicVisual(
+    icon: Icons.description,
+    darkColors: [Color(0xFF1B3552), Color(0xFF162638)],
+    lightColors: [Color(0xFFE2E8F0), Color(0xFFF8FAFC)],
+    lightIconColor: Color(0xFF0B3B8C),
+    subtitle: 'Fiche réflexe',
+  );
 }
 
 class FicheCard extends StatelessWidget {
   final Fiche fiche;
   final VoidCallback onTap;
   final bool hasVideo;
-  final bool highContrast;
+  final ClicPalette palette;
 
   const FicheCard(
     this.fiche, {
     super.key,
     required this.onTap,
+    required this.palette,
     this.hasVideo = false,
-    this.highContrast = false,
   });
 
-  Widget _topicArtwork(_TopicVisual visual) => Container(
-        decoration: BoxDecoration(
-          color: highContrast ? const Color(0xFF121212) : null,
-          gradient: highContrast
-              ? null
-              : LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: visual.colors,
-                ),
-        ),
-        child: Stack(fit: StackFit.expand, children: [
-          if (!highContrast)
-            Positioned(
-              right: -18,
-              bottom: -18,
-              child: Icon(
-                visual.icon,
-                size: 110,
-                color: Colors.white.withValues(alpha: 0.12),
+  Widget _topicArtwork(TopicVisual visual) {
+    final p = palette;
+    final colors = p.isDark ? visual.darkColors : visual.lightColors;
+    final iconColor = p.highContrast
+        ? Colors.amberAccent
+        : (p.isDark ? Colors.white.withValues(alpha: 0.9) : visual.lightIconColor);
+    return Container(
+      decoration: BoxDecoration(
+        color: p.highContrast ? const Color(0xFF121212) : null,
+        gradient: p.highContrast
+            ? null
+            : LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: colors,
               ),
-            ),
-          Center(
+      ),
+      child: Stack(fit: StackFit.expand, children: [
+        if (!p.highContrast)
+          Positioned(
+            right: -18,
+            bottom: -18,
             child: Icon(
               visual.icon,
-              size: 52,
-              color: highContrast ? Colors.amberAccent : Colors.white.withValues(alpha: 0.92),
+              size: 100,
+              color: iconColor.withValues(alpha: p.isDark ? 0.12 : 0.10),
             ),
           ),
-        ]),
-      );
+        Center(
+          child: Icon(visual.icon, size: 46, color: iconColor),
+        ),
+      ]),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final visual = _visualForFiche(fiche);
+    final p = palette;
+    final visual = visualForFicheKey('${fiche.stem} ${fiche.title}');
     final posterUrl = fiche.posterUrl;
     return FlashTile(
-      radius: 22,
-      highContrast: highContrast,
+      radius: 20,
+      palette: p,
       onTap: onTap,
       builder: (fg, accent) => Padding(
         padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Icon(visual.icon, size: 18, color: accent),
+            Icon(
+              visual.icon,
+              size: 18,
+              color: p.isDark ? accent : visual.lightIconColor,
+            ),
             const SizedBox(width: 6),
             Expanded(
               child: Text(
@@ -103,35 +158,22 @@ class FicheCard extends StatelessWidget {
               ),
             ),
           ]),
-          const SizedBox(height: 6),
-          Container(
-            width: 32,
-            height: 3,
-            decoration: BoxDecoration(
-              color: accent,
-              borderRadius: BorderRadius.circular(2),
-            ),
+          const SizedBox(height: 2),
+          Text(
+            visual.subtitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: p.muted, fontSize: 11.5),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           Expanded(
             child: Container(
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: highContrast ? Colors.white70 : Colors.white24,
-                ),
-                boxShadow: highContrast
-                    ? null
-                    : const [
-                        BoxShadow(
-                          color: Colors.black38,
-                          blurRadius: 8,
-                          offset: Offset(0, 3),
-                        ),
-                      ],
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: p.border.withValues(alpha: 0.7)),
               ),
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(15),
+                borderRadius: BorderRadius.circular(13),
                 child: Stack(fit: StackFit.expand, children: [
                   if (posterUrl != null)
                     CachedNetworkImage(
@@ -144,25 +186,27 @@ class FicheCard extends StatelessWidget {
                     _topicArtwork(visual),
                   if (hasVideo)
                     Positioned(
-                      right: 8,
-                      bottom: 8,
+                      right: 6,
+                      bottom: 6,
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 3,
+                        ),
                         decoration: BoxDecoration(
                           color: Colors.black.withValues(alpha: 0.65),
                           borderRadius: BorderRadius.circular(999),
-                          border: Border.all(color: Colors.white38),
                         ),
                         child: const Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.play_arrow, color: Colors.white, size: 14),
+                            Icon(Icons.play_arrow, color: Colors.white, size: 13),
                             SizedBox(width: 2),
                             Text(
                               'Vidéo',
                               style: TextStyle(
                                 color: Colors.white,
-                                fontSize: 11,
+                                fontSize: 10.5,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),

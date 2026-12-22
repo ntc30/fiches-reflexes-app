@@ -3,10 +3,13 @@ import 'package:package_info_plus/package_info_plus.dart';
 import '../branding.dart';
 import '../fiche_service.dart';
 import '../prefs.dart';
+import '../quiz_data.dart';
 import '../widgets/app_background.dart';
+import '../widgets/bottom_nav_bar.dart';
 import '../widgets/emergency_sheet.dart';
 import '../widgets/fiche_card.dart';
 import 'fiche_page.dart';
+import 'quiz_hub_page.dart';
 
 int _stableHash(String s) {
   var x = 7;
@@ -98,7 +101,9 @@ class FicheSearch extends SearchDelegate<void> {
                 : Text(snippet, maxLines: 2, overflow: TextOverflow.ellipsis),
             onTap: () => Navigator.push(
               context,
-              MaterialPageRoute(builder: (_) => FichePage(f.copyWith(cachedTitle: title))),
+              MaterialPageRoute(
+                builder: (_) => FichePage(f.copyWith(cachedTitle: title)),
+              ),
             ),
           ));
         }
@@ -128,13 +133,14 @@ class _HomePageState extends State<HomePage> {
 
   Future<List<Fiche>> _loadAndPreload({required bool forceRefresh}) async {
     final list = await FicheService.loadAllFiches(forceRefresh: forceRefresh);
-    // Warm up content cache in the background for offline use, accented titles,
-    // video badges, and instant search (without downloading any MP4 video).
     _preloadInBackground(list, forceRefresh: forceRefresh);
     return list;
   }
 
-  Future<void> _preloadInBackground(List<Fiche> list, {required bool forceRefresh}) async {
+  Future<void> _preloadInBackground(
+    List<Fiche> list, {
+    required bool forceRefresh,
+  }) async {
     await FicheService.loadAll(list, forceRefresh: forceRefresh);
     if (!mounted) return;
     setState(() {});
@@ -157,219 +163,326 @@ class _HomePageState extends State<HomePage> {
     } catch (_) {}
   }
 
+  void _openQuizHub() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const QuizHubPage()),
+    );
+  }
+
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
-        valueListenable: Prefs.contrast,
-        builder: (context, hc, _) => Scaffold(
-          appBar: AppBar(
-            backgroundColor: hc ? Colors.black : navy,
-            centerTitle: true,
-            toolbarHeight: 88,
-            leadingWidth: 56,
-            leading: IconButton(
-              tooltip: 'Numéros d’urgence',
-              icon: const Icon(Icons.emergency, color: Color(0xFFFF6E6E)),
-              onPressed: () => showEmergencySheet(context, highContrast: hc),
-            ),
-            title: const ClicTitle(),
-            actions: [
-              IconButton(
-                tooltip: 'Rechercher',
-                icon: const Icon(Icons.search),
-                onPressed: _search,
+  Widget build(BuildContext context) => ValueListenableBuilder<int>(
+        valueListenable: Prefs.revision,
+        builder: (context, _, __) {
+          final p = Prefs.palette;
+          final dailyQuiz = pickDailyQuiz();
+          return Scaffold(
+            appBar: AppBar(
+              backgroundColor: p.appBarBg,
+              foregroundColor: p.appBarFg,
+              centerTitle: true,
+              toolbarHeight: 82,
+              shape: Border(bottom: BorderSide(color: p.navBorder)),
+              leadingWidth: 56,
+              leading: IconButton(
+                tooltip: 'Numéros d’urgence',
+                icon: const Icon(Icons.emergency, color: Color(0xFFFF5252)),
+                onPressed: () => showEmergencySheet(context, palette: p),
               ),
-            ],
-          ),
-          body: AppBackground(
-            watermark: Icons.bolt,
-            highContrast: hc,
-            child: FutureBuilder<List<Fiche>>(
-              future: _future,
-              builder: (c, s) {
-                if (s.connectionState != ConnectionState.done) {
-                  return const Center(
-                    child: CircularProgressIndicator(color: sky),
-                  );
-                }
-                if (s.hasError || s.data == null || s.data!.isEmpty) {
-                  return Center(
-                    child: TextButton.icon(
-                      onPressed: _refresh,
-                      icon: const Icon(Icons.refresh, color: Colors.white),
-                      label: const Text(
-                        'Aucune fiche. Réessayer',
-                        style: TextStyle(color: Colors.white),
+              title: ClicTitle(palette: p),
+              actions: [
+                IconButton(
+                  tooltip: 'Rechercher',
+                  icon: const Icon(Icons.search),
+                  onPressed: _search,
+                ),
+              ],
+            ),
+            bottomNavigationBar: ClicBottomNavBar(
+              palette: p,
+              activeIndex: 0,
+              onHome: () {},
+              onQuiz: _openQuizHub,
+            ),
+            body: AppBackground(
+              palette: p,
+              watermark: Icons.bolt,
+              child: FutureBuilder<List<Fiche>>(
+                future: _future,
+                builder: (c, s) {
+                  if (s.connectionState != ConnectionState.done) {
+                    return Center(
+                      child: CircularProgressIndicator(color: p.accent),
+                    );
+                  }
+                  if (s.hasError || s.data == null || s.data!.isEmpty) {
+                    return Center(
+                      child: TextButton.icon(
+                        onPressed: _refresh,
+                        icon: Icon(Icons.refresh, color: p.text),
+                        label: Text(
+                          'Aucune fiche. Réessayer',
+                          style: TextStyle(color: p.text),
+                        ),
                       ),
-                    ),
-                  );
-                }
+                    );
+                  }
 
-                // Refresh titles from in-memory metadata loaded in background.
-                final all = s.data!
-                    .map((f) => f.copyWith(cachedTitle: FicheService.cachedTitleOf(f)))
-                    .toList()
-                  ..sort((a, b) => naturalCompare(a.title, b.title));
-                final daily = pickDaily(all);
+                  final all = s.data!
+                      .map((f) => f.copyWith(cachedTitle: FicheService.cachedTitleOf(f)))
+                      .toList()
+                    ..sort((a, b) => naturalCompare(a.title, b.title));
+                  final daily = pickDaily(all);
 
-                return RefreshIndicator(
-                  onRefresh: _refresh,
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 1000),
-                      child: ListView(
-                        padding: const EdgeInsets.all(16),
-                        children: [
-                          FlashTile(
-                            radius: 20,
-                            highContrast: hc,
-                            onTap: () => showEmergencySheet(c, highContrast: hc),
-                            builder: (fg, accent) => ListTile(
-                              leading: const Icon(
-                                Icons.emergency,
-                                color: Color(0xFFFF5252),
-                                size: 30,
+                  return RefreshIndicator(
+                    onRefresh: _refresh,
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 1000),
+                        child: ListView(
+                          padding: const EdgeInsets.all(16),
+                          children: [
+                            // SOS quick-access banner
+                            FlashTile(
+                              radius: 18,
+                              palette: p,
+                              backgroundColor: p.sosBg,
+                              borderColor: p.sosBorder,
+                              onTap: () => showEmergencySheet(c, palette: p),
+                              builder: (_, __) => ListTile(
+                                leading: const Icon(
+                                  Icons.emergency,
+                                  color: Color(0xFFEF4444),
+                                  size: 28,
+                                ),
+                                title: Text(
+                                  'Besoin d’aide maintenant ?',
+                                  style: TextStyle(
+                                    color: p.sosText,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                subtitle: Text(
+                                  '17 • 114 • 119 • 3018 • 3114 • 3919 • 3928',
+                                  style: TextStyle(
+                                    color: p.sosText.withValues(alpha: 0.85),
+                                    fontSize: 12.5,
+                                  ),
+                                ),
+                                trailing: Icon(
+                                  Icons.chevron_right,
+                                  color: p.sosText,
+                                ),
                               ),
-                              title: Text(
-                                'Besoin d’aide maintenant ?',
+                            ),
+                            const SizedBox(height: 12),
+
+                            // Fiche du jour
+                            FlashTile(
+                              radius: 18,
+                              palette: p,
+                              onTap: () => Navigator.push(
+                                c,
+                                MaterialPageRoute(
+                                  builder: (_) => FichePage(daily),
+                                ),
+                              ),
+                              builder: (fg, accent) => ListTile(
+                                leading: CircleAvatar(
+                                  backgroundColor: accent.withValues(alpha: 0.16),
+                                  foregroundColor: accent,
+                                  child: const Icon(Icons.bolt),
+                                ),
+                                title: Text(
+                                  'Fiche du jour',
+                                  style: TextStyle(
+                                    color: fg,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                subtitle: Text(
+                                  daily.title,
+                                  style: TextStyle(color: p.muted),
+                                ),
+                                trailing: Icon(Icons.chevron_right, color: accent),
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+
+                            // Quiz du jour
+                            FlashTile(
+                              radius: 18,
+                              palette: p,
+                              onTap: () => Navigator.push(
+                                c,
+                                MaterialPageRoute(
+                                  builder: (_) => QuizPlayerPage(quiz: dailyQuiz),
+                                ),
+                              ),
+                              builder: (fg, accent) => ListTile(
+                                leading: CircleAvatar(
+                                  backgroundColor: accent.withValues(alpha: 0.16),
+                                  foregroundColor: accent,
+                                  child: const Icon(Icons.quiz),
+                                ),
+                                title: Text(
+                                  'Quiz réflexe du jour',
+                                  style: TextStyle(
+                                    color: fg,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                subtitle: Text(
+                                  '${dailyQuiz.title} • ${dailyQuiz.questions.length} questions',
+                                  style: TextStyle(color: p.muted),
+                                ),
+                                trailing: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: accent,
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  child: Text(
+                                    'Jouer',
+                                    style: TextStyle(
+                                      color: p.onAccent,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 18),
+
+                            // Favorites
+                            ValueListenableBuilder<Set<String>>(
+                              valueListenable: Prefs.favorites,
+                              builder: (_, favs, __) {
+                                final fl = all
+                                    .where((f) => favs.contains(f.path))
+                                    .toList();
+                                if (fl.isEmpty) return const SizedBox.shrink();
+                                return Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Padding(
+                                      padding: const EdgeInsets.only(
+                                        left: 4,
+                                        bottom: 10,
+                                      ),
+                                      child: Text(
+                                        'Favoris',
+                                        style: TextStyle(
+                                          color: p.text,
+                                          fontSize: 20,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    ),
+                                    ...fl.map(
+                                      (f) => Padding(
+                                        padding: const EdgeInsets.only(bottom: 10),
+                                        child: FlashTile(
+                                          radius: 18,
+                                          palette: p,
+                                          onTap: () => Navigator.push(
+                                            c,
+                                            MaterialPageRoute(
+                                              builder: (_) => FichePage(f),
+                                            ),
+                                          ),
+                                          builder: (fg, accent) => ListTile(
+                                            leading: Icon(Icons.star, color: accent),
+                                            title: Text(
+                                              f.title,
+                                              style: TextStyle(
+                                                color: fg,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                            trailing: Icon(
+                                              Icons.chevron_right,
+                                              color: accent,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 6),
+                                  ],
+                                );
+                              },
+                            ),
+
+                            // All fiches
+                            Padding(
+                              padding: const EdgeInsets.only(left: 4, bottom: 10),
+                              child: Text(
+                                'Fiches réflexes',
                                 style: TextStyle(
-                                  color: fg,
+                                  color: p.text,
+                                  fontSize: 20,
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
-                              subtitle: Text(
-                                '17 • 114 • 119 • 3018 • 3114 • 3919 • 3928',
-                                style: TextStyle(color: fg.withValues(alpha: 0.85)),
+                            ),
+                            GridView.builder(
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              gridDelegate:
+                                  const SliverGridDelegateWithMaxCrossAxisExtent(
+                                maxCrossAxisExtent: 260,
+                                mainAxisSpacing: 12,
+                                crossAxisSpacing: 12,
+                                childAspectRatio: 0.96,
                               ),
-                              trailing: Icon(Icons.chevron_right, color: accent),
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          FlashTile(
-                            radius: 20,
-                            highContrast: hc,
-                            onTap: () => Navigator.push(
-                              c,
-                              MaterialPageRoute(builder: (_) => FichePage(daily)),
-                            ),
-                            builder: (fg, accent) => ListTile(
-                              leading: Icon(Icons.bolt, color: accent, size: 32),
-                              title: Text(
-                                'Fiche du jour',
-                                style: TextStyle(color: fg, fontWeight: FontWeight.bold),
-                              ),
-                              subtitle: Text(daily.title, style: TextStyle(color: fg)),
-                              trailing: Icon(Icons.chevron_right, color: accent),
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                          ValueListenableBuilder<Set<String>>(
-                            valueListenable: Prefs.favorites,
-                            builder: (_, favs, __) {
-                              final fl = all.where((f) => favs.contains(f.path)).toList();
-                              if (fl.isEmpty) return const SizedBox.shrink();
-                              return Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Padding(
-                                    padding: EdgeInsets.only(left: 4, bottom: 10),
-                                    child: Text(
-                                      'Favoris',
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 22,
-                                        fontWeight: FontWeight.bold,
-                                      ),
+                              itemCount: all.length,
+                              itemBuilder: (_, i) {
+                                final f = all[i];
+                                return FicheCard(
+                                  f,
+                                  hasVideo:
+                                      FicheService.cachedHasVideoOf(f) ?? false,
+                                  palette: p,
+                                  onTap: () => Navigator.push(
+                                    c,
+                                    MaterialPageRoute(
+                                      builder: (_) => FichePage(f),
                                     ),
                                   ),
-                                  ...fl.map(
-                                    (f) => Padding(
-                                      padding: const EdgeInsets.only(bottom: 12),
-                                      child: FlashTile(
-                                        radius: 20,
-                                        highContrast: hc,
-                                        onTap: () => Navigator.push(
-                                          c,
-                                          MaterialPageRoute(builder: (_) => FichePage(f)),
-                                        ),
-                                        builder: (fg, accent) => ListTile(
-                                          leading: Icon(Icons.star, color: accent),
-                                          title: Text(
-                                            f.title,
-                                            style: TextStyle(
-                                              color: fg,
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                          ),
-                                          trailing: Icon(Icons.chevron_right, color: accent),
-                                        ),
-                                      ),
+                                );
+                              },
+                            ),
+                            FutureBuilder<PackageInfo>(
+                              future: PackageInfo.fromPlatform(),
+                              builder: (_, v) => Padding(
+                                padding: const EdgeInsets.only(top: 16),
+                                child: Center(
+                                  child: Text(
+                                    v.hasData
+                                        ? 'Version ${v.data!.version}${v.data!.buildNumber.isEmpty ? '' : ' (build ${v.data!.buildNumber})'}'
+                                        : '',
+                                    style: TextStyle(
+                                      color: p.muted,
+                                      fontSize: 12,
                                     ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                ],
-                              );
-                            },
-                          ),
-                          const Padding(
-                            padding: EdgeInsets.only(left: 4, bottom: 10),
-                            child: Text(
-                              'Fiches',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 22,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                          GridView.builder(
-                            shrinkWrap: true,
-                            physics: const NeverScrollableScrollPhysics(),
-                            gridDelegate:
-                                const SliverGridDelegateWithMaxCrossAxisExtent(
-                              maxCrossAxisExtent: 260,
-                              mainAxisSpacing: 14,
-                              crossAxisSpacing: 14,
-                              childAspectRatio: 1,
-                            ),
-                            itemCount: all.length,
-                            itemBuilder: (_, i) {
-                              final f = all[i];
-                              return FicheCard(
-                                f,
-                                hasVideo: FicheService.cachedHasVideoOf(f) ?? false,
-                                highContrast: hc,
-                                onTap: () => Navigator.push(
-                                  c,
-                                  MaterialPageRoute(builder: (_) => FichePage(f)),
-                                ),
-                              );
-                            },
-                          ),
-                          FutureBuilder<PackageInfo>(
-                            future: PackageInfo.fromPlatform(),
-                            builder: (_, v) => Padding(
-                              padding: const EdgeInsets.only(top: 16),
-                              child: Center(
-                                child: Text(
-                                  v.hasData
-                                      ? 'Version ${v.data!.version}${v.data!.buildNumber.isEmpty ? '' : ' (build ${v.data!.buildNumber})'}'
-                                      : '',
-                                  style: const TextStyle(
-                                    color: Colors.white54,
-                                    fontSize: 12,
                                   ),
                                 ),
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                );
-              },
+                  );
+                },
+              ),
             ),
-          ),
-        ),
+          );
+        },
       );
 }

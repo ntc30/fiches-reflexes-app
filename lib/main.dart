@@ -12,21 +12,13 @@ Future<void> main() async {
 class App extends StatelessWidget {
   const App({super.key});
   @override
-  Widget build(BuildContext context) => MaterialApp(
-        title: appTitle,
-        debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          useMaterial3: true,
-          colorScheme: ColorScheme.fromSeed(
-            seedColor: navy,
-            primary: navy,
-            secondary: sky,
-          ),
-          appBarTheme: const AppBarTheme(
-            backgroundColor: navy,
-            foregroundColor: Colors.white,
-          ),
+  Widget build(BuildContext context) => ValueListenableBuilder<int>(
+        valueListenable: Prefs.revision,
+        builder: (_, __, ___) => MaterialApp(
+          title: appTitle,
+          debugShowCheckedModeBanner: false,
+          theme: Prefs.palette.toThemeData(),
+          home: const HomePage(),
         ),
-        home: const HomePage(),
       );
 }

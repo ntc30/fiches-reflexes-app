@@ -3,11 +3,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../fiche_sections.dart';
 import '../fiche_service.dart';
 import '../phone_links.dart';
 import '../prefs.dart';
+import '../theme.dart';
+import '../tts_service.dart';
 import '../widgets/app_background.dart';
 import '../widgets/markdown_br.dart';
+import '../widgets/quiz_view.dart';
+import '../widgets/theme_sheet.dart';
 import '../widgets/video_box.dart';
 
 class FichePage extends StatefulWidget {
@@ -19,63 +24,77 @@ class FichePage extends StatefulWidget {
 }
 
 class _FichePageState extends State<FichePage> {
+  final TtsService _tts = TtsService();
+  int _activeTabIndex = 0;
+
   late Future<List<String?>> _dataFuture = Future.wait<String?>([
     FicheService.loadContent(widget.fiche),
     FicheService.loadDate(widget.fiche),
   ]);
 
-  MarkdownStyleSheet _style(bool hc) {
-    final accent = hc ? Colors.amberAccent : sky;
-    return MarkdownStyleSheet(
-      h1: TextStyle(color: accent, fontSize: 28, fontWeight: FontWeight.w800),
-      h2: const TextStyle(
-        color: Colors.white,
-        fontSize: 22,
-        fontWeight: FontWeight.bold,
-      ),
-      h3: TextStyle(color: accent, fontSize: 18, fontWeight: FontWeight.bold),
-      p: const TextStyle(color: Colors.white, fontSize: 16, height: 1.5),
-      listBullet: TextStyle(
-        color: accent,
-        fontSize: 16,
-        fontWeight: FontWeight.bold,
-      ),
-      strong: TextStyle(color: accent, fontWeight: FontWeight.bold),
-      em: TextStyle(
-        color: hc ? Colors.white : Colors.white70,
-        fontStyle: FontStyle.italic,
-      ),
-      a: TextStyle(
-        color: accent,
-        decoration: TextDecoration.underline,
-        decorationColor: accent,
-      ),
-      blockquote: const TextStyle(color: Colors.white),
-      blockquotePadding: const EdgeInsets.all(12),
-      blockquoteDecoration: BoxDecoration(
-        color: hc ? const Color(0xFF1A1A1A) : sky.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(12),
-        border: Border(left: BorderSide(color: accent, width: 4)),
-      ),
-      code: TextStyle(color: accent, backgroundColor: Colors.black26),
-      codeblockDecoration: BoxDecoration(
-        color: Colors.black26,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      horizontalRuleDecoration: BoxDecoration(
-        border: Border(top: BorderSide(color: accent.withValues(alpha: 0.5))),
-      ),
-      tableHead: TextStyle(color: accent, fontWeight: FontWeight.bold),
-      tableBody: const TextStyle(color: Colors.white),
-      tableBorder: TableBorder.all(
-        color: hc ? Colors.white70 : sky.withValues(alpha: 0.4),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      tableCellsPadding: const EdgeInsets.all(8),
-    );
+  @override
+  void dispose() {
+    _tts.dispose();
+    super.dispose();
   }
 
-  Widget _image(Uri uri, String? title, String? alt) {
+  MarkdownStyleSheet _style(ClicPalette p) => MarkdownStyleSheet(
+        h1: TextStyle(
+          color: p.accent,
+          fontSize: 25,
+          fontWeight: FontWeight.w800,
+        ),
+        h2: TextStyle(
+          color: p.text,
+          fontSize: 20,
+          fontWeight: FontWeight.w800,
+        ),
+        h3: TextStyle(
+          color: p.accent,
+          fontSize: 17,
+          fontWeight: FontWeight.w700,
+        ),
+        p: TextStyle(color: p.text, fontSize: 16, height: 1.5),
+        listBullet: TextStyle(
+          color: p.accent,
+          fontSize: 16,
+          fontWeight: FontWeight.bold,
+        ),
+        strong: TextStyle(color: p.accent, fontWeight: FontWeight.bold),
+        em: TextStyle(color: p.muted, fontStyle: FontStyle.italic),
+        a: TextStyle(
+          color: p.accent,
+          decoration: TextDecoration.underline,
+          decorationColor: p.accent,
+        ),
+        blockquote: TextStyle(color: p.text),
+        blockquotePadding: const EdgeInsets.all(12),
+        blockquoteDecoration: BoxDecoration(
+          color: p.surfaceAlt,
+          borderRadius: BorderRadius.circular(12),
+          border: Border(left: BorderSide(color: p.accent, width: 4)),
+        ),
+        code: TextStyle(
+          color: p.accent,
+          backgroundColor: p.surfaceAlt,
+        ),
+        codeblockDecoration: BoxDecoration(
+          color: p.surfaceAlt,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        horizontalRuleDecoration: BoxDecoration(
+          border: Border(top: BorderSide(color: p.border)),
+        ),
+        tableHead: TextStyle(color: p.accent, fontWeight: FontWeight.bold),
+        tableBody: TextStyle(color: p.text),
+        tableBorder: TableBorder.all(
+          color: p.border,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        tableCellsPadding: const EdgeInsets.all(8),
+      );
+
+  Widget _image(Uri uri, String? title, String? alt, ClicPalette p) {
     final url =
         uri.hasScheme ? uri : Uri.parse(widget.fiche.rawUrl).resolveUri(uri);
     return Padding(
@@ -85,13 +104,13 @@ class _FichePageState extends State<FichePage> {
         child: CachedNetworkImage(
           imageUrl: url.toString(),
           fit: BoxFit.contain,
-          placeholder: (_, __) => const SizedBox(
+          placeholder: (_, __) => SizedBox(
             height: 120,
-            child: Center(child: CircularProgressIndicator(color: sky)),
+            child: Center(child: CircularProgressIndicator(color: p.accent)),
           ),
           errorWidget: (_, __, ___) => Text(
             alt ?? 'Image indisponible',
-            style: const TextStyle(color: Colors.white54),
+            style: TextStyle(color: p.muted),
           ),
         ),
       ),
@@ -138,9 +157,7 @@ class _FichePageState extends State<FichePage> {
       } catch (_) {}
       if (!c.mounted) return;
       ScaffoldMessenger.of(c).showSnackBar(
-        SnackBar(
-          content: Text('Impossible d’ouvrir l’e-mail : ${uri.path}'),
-        ),
+        SnackBar(content: Text('Impossible d’ouvrir l’e-mail : ${uri.path}')),
       );
       return;
     }
@@ -162,16 +179,16 @@ class _FichePageState extends State<FichePage> {
     }
   }
 
-  Widget _md(BuildContext c, String data, bool hc) => MarkdownBody(
+  Widget _md(BuildContext c, String data, ClicPalette p) => MarkdownBody(
         data: data,
-        styleSheet: _style(hc),
+        styleSheet: _style(p),
         extensionSet: ficheMarkdownExtensionSet(),
         builders: ficheMarkdownBuilders(),
-        imageBuilder: _image,
+        imageBuilder: (uri, title, alt) => _image(uri, title, alt, p),
         onTapLink: (_, href, __) => _onTapLink(c, href),
       );
 
-  Widget _content(BuildContext c, String text, bool hc) {
+  Widget _markdownContent(BuildContext c, String text, ClicPalette p) {
     final base = Uri.parse(widget.fiche.rawUrl);
     final parts = <Widget>[];
     var cursor = 0;
@@ -189,7 +206,7 @@ class _FichePageState extends State<FichePage> {
 
       final before = text.substring(cursor, m.start);
       if (before.trim().isNotEmpty) {
-        parts.add(_md(c, before, hc));
+        parts.add(_md(c, before, p));
       }
       parts.add(
         Padding(
@@ -202,7 +219,7 @@ class _FichePageState extends State<FichePage> {
 
     final after = text.substring(cursor);
     if (after.trim().isNotEmpty) {
-      parts.add(_md(c, after, hc));
+      parts.add(_md(c, after, p));
     }
 
     return SingleChildScrollView(
@@ -219,182 +236,265 @@ class _FichePageState extends State<FichePage> {
     );
   }
 
+  Future<void> _toggleSpeech(BuildContext c, List<FicheSectionTab> tabs) async {
+    if (_tts.isSpeaking.value) {
+      await _tts.stop();
+      return;
+    }
+    if (tabs.isEmpty) return;
+    final idx = _activeTabIndex.clamp(0, tabs.length - 1);
+    final tab = tabs[idx];
+    if (tab.isQuiz) {
+      ScaffoldMessenger.of(c).showSnackBar(
+        const SnackBar(
+          content: Text('Ouvrez un onglet texte pour lancer la lecture vocale.'),
+        ),
+      );
+      return;
+    }
+    final ok = await _tts.speakMarkdown(tab.markdown);
+    if (!ok && c.mounted) {
+      ScaffoldMessenger.of(c).showSnackBar(
+        const SnackBar(
+          content: Text('Lecture vocale indisponible sur cet appareil.'),
+        ),
+      );
+    }
+  }
+
   Future<void> _copyShareLink(BuildContext context, String title) async {
     final shareText = 'Fiche réflexe Clic30 — $title\n${widget.fiche.githubPageUrl}';
     await Clipboard.setData(ClipboardData(text: shareText));
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Lien de la fiche copié dans le presse-papiers.')),
-    );
-  }
-
-  void _settings(BuildContext context) {
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: navy,
-      builder: (_) => Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Taille du texte',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            ValueListenableBuilder<double>(
-              valueListenable: Prefs.textScale,
-              builder: (_, v, __) => Slider(
-                value: v,
-                min: 0.8,
-                max: 1.8,
-                divisions: 10,
-                label: '${(v * 100).round()} %',
-                activeColor: sky,
-                onChanged: Prefs.setScale,
-              ),
-            ),
-            ValueListenableBuilder<bool>(
-              valueListenable: Prefs.contrast,
-              builder: (_, v, __) => SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                activeThumbColor: sky,
-                title: const Text(
-                  'Contraste élevé',
-                  style: TextStyle(color: Colors.white),
-                ),
-                value: v,
-                onChanged: Prefs.setContrast,
-              ),
-            ),
-          ],
-        ),
+      const SnackBar(
+        content: Text('Lien de la fiche copié dans le presse-papiers.'),
       ),
     );
   }
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
-        valueListenable: Prefs.contrast,
-        builder: (context, hc, _) => FutureBuilder<List<String?>>(
-          future: _dataFuture,
-          builder: (c, s) {
-            final rawBody = (s.hasData && s.data != null) ? s.data![0] : null;
-            final displayTitle = (rawBody != null
-                    ? extractTitleFromMarkdown(rawBody)
-                    : null) ??
-                widget.fiche.title;
+  Widget build(BuildContext context) => ValueListenableBuilder<int>(
+        valueListenable: Prefs.revision,
+        builder: (context, _, __) {
+          final p = Prefs.palette;
+          return FutureBuilder<List<String?>>(
+            future: _dataFuture,
+            builder: (c, s) {
+              final rawBody = (s.hasData && s.data != null) ? s.data![0] : null;
+              final displayTitle = (rawBody != null
+                      ? extractTitleFromMarkdown(rawBody)
+                      : null) ??
+                  widget.fiche.title;
+              final tabs = rawBody == null
+                  ? const <FicheSectionTab>[]
+                  : splitFicheIntoTabs(widget.fiche, rawBody);
 
-            return Scaffold(
-              appBar: AppBar(
-                backgroundColor: hc ? Colors.black : navy,
-                title: Text(displayTitle),
-                actions: [
-                  IconButton(
-                    tooltip: 'Partager',
-                    icon: const Icon(Icons.share),
-                    onPressed: () => _copyShareLink(c, displayTitle),
-                  ),
-                  ValueListenableBuilder<Set<String>>(
-                    valueListenable: Prefs.favorites,
-                    builder: (_, favs, __) => IconButton(
-                      tooltip: 'Favori',
-                      icon: Icon(
-                        favs.contains(widget.fiche.path)
-                            ? Icons.star
-                            : Icons.star_border,
-                      ),
-                      onPressed: () => Prefs.toggleFav(widget.fiche.path),
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Affichage',
-                    icon: const Icon(Icons.text_fields),
-                    onPressed: () => _settings(context),
-                  ),
-                ],
-              ),
-              body: AppBackground(
-                watermark: Icons.description,
-                highContrast: hc,
-                child: () {
-                  if (s.connectionState != ConnectionState.done) {
-                    return const Center(
-                      child: CircularProgressIndicator(color: sky),
-                    );
-                  }
-                  if (s.hasError || rawBody == null) {
-                    return Center(
-                      child: TextButton.icon(
-                        onPressed: () => setState(() {
-                          _dataFuture = Future.wait<String?>([
-                            FicheService.loadContent(
-                              widget.fiche,
-                              forceRefresh: true,
-                            ),
-                            FicheService.loadDate(
-                              widget.fiche,
-                              forceRefresh: true,
-                            ),
-                          ]);
-                        }),
-                        icon: const Icon(Icons.refresh, color: Colors.white),
-                        label: const Text(
-                          'Fiche indisponible. Réessayer',
-                          style: TextStyle(color: Colors.white),
-                        ),
-                      ),
-                    );
-                  }
-                  final content = linkifyPhones(rawBody);
-                  final date = s.data![1];
-                  return ValueListenableBuilder<double>(
-                    valueListenable: Prefs.textScale,
-                    builder: (_, scale, __) => Container(
-                      margin: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: hc
-                            ? Colors.black
-                            : Colors.white.withValues(alpha: 0.10),
-                        borderRadius: BorderRadius.circular(24),
-                        border: Border.all(
-                          color: hc
-                              ? Colors.white
-                              : sky.withValues(alpha: 0.6),
-                          width: hc ? 2 : 1,
-                        ),
-                      ),
-                      child: Column(children: [
-                        Expanded(
-                          child: MediaQuery(
-                            data: MediaQuery.of(c).copyWith(
-                              textScaler: TextScaler.linear(scale),
-                            ),
-                            child: _content(c, content, hc),
+              final tabContent = () {
+                if (s.connectionState != ConnectionState.done) {
+                  return Center(
+                    child: CircularProgressIndicator(color: p.accent),
+                  );
+                }
+                if (s.hasError || rawBody == null) {
+                  return Center(
+                    child: TextButton.icon(
+                      onPressed: () => setState(() {
+                        _dataFuture = Future.wait<String?>([
+                          FicheService.loadContent(
+                            widget.fiche,
+                            forceRefresh: true,
                           ),
-                        ),
-                        if (date != null)
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-                            child: Text(
-                              'Mise à jour : $date',
-                              style: TextStyle(
-                                color: hc ? Colors.white70 : Colors.white60,
-                                fontSize: 12,
-                              ),
-                            ),
+                          FicheService.loadDate(
+                            widget.fiche,
+                            forceRefresh: true,
                           ),
-                      ]),
+                        ]);
+                      }),
+                      icon: Icon(Icons.refresh, color: p.text),
+                      label: Text(
+                        'Fiche indisponible. Réessayer',
+                        style: TextStyle(color: p.text),
+                      ),
                     ),
                   );
-                }(),
-              ),
-            );
-          },
-        ),
+                }
+
+                final date = s.data![1];
+                return DefaultTabController(
+                  key: ValueKey('${widget.fiche.path}_${tabs.length}'),
+                  length: tabs.length,
+                  child: Builder(builder: (tabCtx) {
+                    return Column(children: [
+                      if (tabs.length > 1)
+                        Container(
+                          margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                          decoration: BoxDecoration(
+                            color: p.surface,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: p.border),
+                          ),
+                          child: TabBar(
+                            isScrollable: tabs.length > 4,
+                            tabAlignment:
+                                tabs.length > 4 ? TabAlignment.start : TabAlignment.fill,
+                            indicatorSize: TabBarIndicatorSize.tab,
+                            dividerColor: Colors.transparent,
+                            labelColor: p.onAccent,
+                            unselectedLabelColor: p.muted,
+                            labelStyle: const TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 12.5,
+                            ),
+                            indicator: BoxDecoration(
+                              color: p.accent,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            padding: const EdgeInsets.all(4),
+                            onTap: (idx) {
+                              _activeTabIndex = idx;
+                              if (_tts.isSpeaking.value) _tts.stop();
+                            },
+                            tabs: tabs
+                                .map(
+                                  (t) => Tab(
+                                    height: 38,
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        Icon(iconForFicheTab(t.label), size: 16),
+                                        const SizedBox(width: 5),
+                                        Flexible(
+                                          child: Text(
+                                            t.label,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                )
+                                .toList(),
+                          ),
+                        ),
+                      Expanded(
+                        child: ValueListenableBuilder<double>(
+                          valueListenable: Prefs.textScale,
+                          builder: (_, scale, __) => TabBarView(
+                            children: tabs.map((t) {
+                              if (t.isQuiz && t.quiz != null) {
+                                return QuizView(quiz: t.quiz!, palette: p);
+                              }
+                              return Container(
+                                margin: const EdgeInsets.all(16),
+                                decoration: BoxDecoration(
+                                  color: p.surface,
+                                  borderRadius: BorderRadius.circular(22),
+                                  border: Border.all(
+                                    color: p.border,
+                                    width: p.highContrast ? 2 : 1,
+                                  ),
+                                ),
+                                child: Column(children: [
+                                  Expanded(
+                                    child: MediaQuery(
+                                      data: MediaQuery.of(c).copyWith(
+                                        textScaler: TextScaler.linear(scale),
+                                      ),
+                                      child: _markdownContent(
+                                        c,
+                                        linkifyPhones(t.markdown),
+                                        p,
+                                      ),
+                                    ),
+                                  ),
+                                  if (date != null)
+                                    Padding(
+                                      padding: const EdgeInsets.fromLTRB(
+                                        20,
+                                        4,
+                                        20,
+                                        12,
+                                      ),
+                                      child: Text(
+                                        'Mise à jour : $date',
+                                        style: TextStyle(
+                                          color: p.muted,
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                    ),
+                                ]),
+                              );
+                            }).toList(),
+                          ),
+                        ),
+                      ),
+                    ]);
+                  }),
+                );
+              }();
+
+              return Scaffold(
+                appBar: AppBar(
+                  backgroundColor: p.appBarBg,
+                  foregroundColor: p.appBarFg,
+                  shape: Border(bottom: BorderSide(color: p.navBorder)),
+                  title: Text(
+                    displayTitle,
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                  actions: [
+                    ValueListenableBuilder<bool>(
+                      valueListenable: _tts.isSpeaking,
+                      builder: (_, speaking, __) => IconButton(
+                        tooltip: speaking ? 'Arrêter la lecture' : 'Écouter la fiche',
+                        icon: Icon(
+                          speaking ? Icons.stop_circle : Icons.volume_up,
+                          color: speaking ? const Color(0xFFFF5252) : null,
+                        ),
+                        onPressed: rawBody == null
+                            ? null
+                            : () => _toggleSpeech(c, tabs),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Partager',
+                      icon: const Icon(Icons.share),
+                      onPressed: () => _copyShareLink(c, displayTitle),
+                    ),
+                    ValueListenableBuilder<Set<String>>(
+                      valueListenable: Prefs.favorites,
+                      builder: (_, favs, __) => IconButton(
+                        tooltip: 'Favori',
+                        icon: Icon(
+                          favs.contains(widget.fiche.path)
+                              ? Icons.star
+                              : Icons.star_border,
+                        ),
+                        onPressed: () => Prefs.toggleFav(widget.fiche.path),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Thème & affichage',
+                      icon: Icon(
+                        p.winter && !p.highContrast
+                            ? Icons.ac_unit
+                            : Icons.palette_outlined,
+                      ),
+                      onPressed: () => showThemeSheet(context),
+                    ),
+                  ],
+                ),
+                body: AppBackground(
+                  palette: p,
+                  watermark: Icons.description,
+                  child: tabContent,
+                ),
+              );
+            },
+          );
+        },
       );
 }
