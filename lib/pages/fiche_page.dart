@@ -14,6 +14,7 @@ import '../tts_service.dart';
 import '../widgets/app_background.dart';
 import '../widgets/markdown_br.dart';
 import '../widgets/quiz_view.dart';
+import '../widgets/responsive_md_table.dart';
 import '../widgets/theme_sheet.dart';
 import '../widgets/video_box.dart';
 
@@ -187,7 +188,10 @@ class _FichePageState extends State<FichePage> {
     }
   }
 
-  Widget _md(BuildContext c, String data, ClicPalette p) => MarkdownBody(
+  Widget _md(BuildContext c, String data, ClicPalette p) {
+    final chunks = splitWideTables(data);
+    if (chunks.length == 1 && !chunks.first.isWideTable) {
+      return MarkdownBody(
         data: data,
         styleSheet: _style(p),
         extensionSet: ficheMarkdownExtensionSet(),
@@ -195,6 +199,28 @@ class _FichePageState extends State<FichePage> {
         imageBuilder: (uri, title, alt) => _image(uri, title, alt, p),
         onTapLink: (_, href, __) => _onTapLink(c, href),
       );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: chunks.map((chunk) {
+        if (chunk.isWideTable && chunk.table != null) {
+          return buildWideTableWidget(
+            chunk.table!,
+            palette: p,
+            onTapLink: (href) => _onTapLink(c, href),
+          );
+        }
+        return MarkdownBody(
+          data: chunk.text,
+          styleSheet: _style(p),
+          extensionSet: ficheMarkdownExtensionSet(),
+          builders: ficheMarkdownBuilders(),
+          imageBuilder: (uri, title, alt) => _image(uri, title, alt, p),
+          onTapLink: (_, href, __) => _onTapLink(c, href),
+        );
+      }).toList(),
+    );
+  }
 
   Widget _markdownContent(BuildContext c, String text, ClicPalette p) {
     final base = Uri.parse(widget.fiche.rawUrl);
@@ -435,9 +461,10 @@ class _FichePageState extends State<FichePage> {
                             dividerColor: Colors.transparent,
                             labelColor: p.onAccent,
                             unselectedLabelColor: p.muted,
+                            labelPadding: const EdgeInsets.symmetric(horizontal: 4),
                             labelStyle: const TextStyle(
                               fontWeight: FontWeight.w800,
-                              fontSize: 12.5,
+                              fontSize: 12,
                             ),
                             indicator: BoxDecoration(
                               color: p.accent,
@@ -456,13 +483,12 @@ class _FichePageState extends State<FichePage> {
                                       mainAxisSize: MainAxisSize.min,
                                       mainAxisAlignment: MainAxisAlignment.center,
                                       children: [
-                                        Icon(iconForFicheTab(t.label), size: 16),
-                                        const SizedBox(width: 5),
-                                        Flexible(
-                                          child: Text(
-                                            t.label,
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
+                                        Icon(iconForFicheTab(t.label), size: 14),
+                                        const SizedBox(width: 3),
+                                        Text(
+                                          t.label,
+                                          maxLines: 1,
+                                          softWrap: false,
                                         ),
                                       ],
                                     ),
@@ -534,14 +560,21 @@ class _FichePageState extends State<FichePage> {
                   backgroundColor: p.appBarBg,
                   foregroundColor: p.appBarFg,
                   shape: Border(bottom: BorderSide(color: p.navBorder)),
+                  titleSpacing: 4,
                   title: Text(
                     displayTitle,
-                    style: const TextStyle(fontWeight: FontWeight.w800),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 18,
+                    ),
                   ),
                   actions: [
                     ValueListenableBuilder<bool>(
                       valueListenable: _tts.isSpeaking,
                       builder: (_, speaking, __) => IconButton(
+                        visualDensity: VisualDensity.compact,
                         tooltip: speaking ? 'Arrêter la lecture' : 'Écouter la fiche',
                         icon: Icon(
                           speaking ? Icons.stop_circle : Icons.volume_up,
@@ -553,6 +586,7 @@ class _FichePageState extends State<FichePage> {
                       ),
                     ),
                     IconButton(
+                      visualDensity: VisualDensity.compact,
                       tooltip: 'Partager / PDF',
                       icon: const Icon(Icons.share),
                       onPressed: () => _showShareSheet(
@@ -568,6 +602,7 @@ class _FichePageState extends State<FichePage> {
                     ValueListenableBuilder<Set<String>>(
                       valueListenable: Prefs.favorites,
                       builder: (_, favs, __) => IconButton(
+                        visualDensity: VisualDensity.compact,
                         tooltip: 'Favori',
                         icon: Icon(
                           favs.contains(widget.fiche.path)
@@ -578,12 +613,9 @@ class _FichePageState extends State<FichePage> {
                       ),
                     ),
                     IconButton(
+                      visualDensity: VisualDensity.compact,
                       tooltip: 'Thème & affichage',
-                      icon: Icon(
-                        p.winter && !p.highContrast
-                            ? Icons.ac_unit
-                            : Icons.palette_outlined,
-                      ),
+                      icon: const Icon(Icons.palette_outlined),
                       onPressed: () => showThemeSheet(context),
                     ),
                   ],
