@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'pages/home_page.dart';
+import 'pages/splash_page.dart';
 import 'prefs.dart';
 import 'stats_service.dart';
 import 'widgets/app_background.dart';
@@ -20,7 +20,7 @@ class App extends StatelessWidget {
           title: appTitle,
           debugShowCheckedModeBanner: false,
           theme: Prefs.palette.toThemeData(),
-          home: const HomePage(),
+          home: const SplashPage(),
         ),
       );
 }
